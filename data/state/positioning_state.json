@@ -1,10 +1,10 @@
 {
   "as_of_date": "2026-12-11",
-  "updated_at_hkt": "2026-12-14 15:32:13 HKT",
-  "combined_z_all": -1.2,
-  "combined_z_pit": -1.15,
-  "regime_all": "NEUTRAL",
-  "regime_pit": "NEUTRAL",
+  "updated_at_hkt": "2026-12-14 15:51:54 HKT",
+  "combined_z_all": -1.38,
+  "combined_z_pit": -1.39,
+  "regime_all": "AMBER_SHORT",
+  "regime_pit": "AMBER_SHORT",
   "tactical_weight_pct": 100,
   "tactical_tier": "Core Long (100%)",
   "cohorts": {
@@ -13,11 +13,11 @@
       "regime": "AMBER_SHORT"
     },
     "VOL_CONTROL": {
-      "z_all": -1.17,
+      "z_all": -1.21,
       "regime": "NEUTRAL"
     },
     "HF_SPEC": {
-      "z_all": -0.05,
+      "z_all": -0.87,
       "regime": "NEUTRAL"
     },
     "OPTIONS_VOL": {

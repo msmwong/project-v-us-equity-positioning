@@ -1,5 +1,17 @@
 [
   {
+    "timestamp_hkt": "2026-12-14 15:51:54 HKT",
+    "as_of_date": "2026-12-11",
+    "email_type": "alert",
+    "mode": "smtp",
+    "status": "SENT",
+    "subject": "[US Equity Positioning ALERT] Combined Positioning Regime Shift: NEUTRAL -> AMBER_SHORT \u2014 2026-12-11",
+    "headline": "Combined Positioning Regime Shift: NEUTRAL -> AMBER_SHORT",
+    "trigger_count": 1,
+    "fingerprint": "c69876078c2c2133",
+    "preview_file": "alert_2026-12-11.html"
+  },
+  {
     "timestamp_hkt": "2026-12-14 15:32:13 HKT",
     "as_of_date": "2026-12-11",
     "email_type": "alert",
