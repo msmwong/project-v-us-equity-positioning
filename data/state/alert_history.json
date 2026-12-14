@@ -1,5 +1,17 @@
 [
   {
+    "timestamp_hkt": "2026-12-14 16:19:58 HKT",
+    "as_of_date": "2026-12-11",
+    "email_type": "alert",
+    "mode": "smtp",
+    "status": "SKIPPED_NO_TRIGGER",
+    "subject": "[US Equity Positioning ALERT] Routine Positioning Check: -1.38\u03c3 (Light / Unwinding (Amber)) \u2014 2026-12-11",
+    "headline": "Routine Positioning Check: -1.38\u03c3 (Light / Unwinding (Amber))",
+    "trigger_count": 0,
+    "fingerprint": "35cb8cefc05b8deb",
+    "preview_file": "alert_2026-12-11.html"
+  },
+  {
     "timestamp_hkt": "2026-12-14 15:51:54 HKT",
     "as_of_date": "2026-12-11",
     "email_type": "alert",
