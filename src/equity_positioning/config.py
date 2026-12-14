@@ -155,21 +155,21 @@ COHORT_SPECS: Tuple[CohortSpec, ...] = (
         weight=0.18,
         color="#06B6D4",
         description=(
-            "Blend of 10% target-volatility equity allocation (20d/63d max realized vol) "
-            "and equity-vs-Treasury inverse-volatility Risk Parity weight."
+            "Equal-weighted blend of 1M (20d) and 3M (63d) 10% target-volatility equity sleeves "
+            "combined with equity-vs-Treasury inverse-volatility Risk Parity weight."
         ),
     ),
     CohortSpec(
         id="HF_SPEC",
-        name="Hedge Funds & Speculative Futures",
+        name="Hedge Funds — L/S Equity Beta & Risk Appetite",
         short_name="Hedge Funds",
         investor_category="Institutional",
         investor_type="Speculative",
         weight=0.20,
         color="#F59E0B",
         description=(
-            "CFTC TFF Leveraged Funds net % of OI across ES/NQ/RTY futures (T+3 causal lag), "
-            "rolling 63d hedge-fund equity beta (QAI vs SPY), and cyclical/credit risk appetite."
+            "Rolling 63d hedge-fund equity beta (QAI vs SPY), high-beta vs. defensive factor tilt "
+            "(QQQ/XLP & IWM/USMV), and credit risk appetite (HYG/IEF) — free of CFTC futures basis-trade distortion."
         ),
     ),
     CohortSpec(

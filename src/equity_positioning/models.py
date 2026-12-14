@@ -176,14 +176,15 @@ def compute_cta_cohort(adj_close: pd.DataFrame) -> pd.Series:
 
 
 def compute_vol_control_and_rp(adj_close: pd.DataFrame) -> Tuple[pd.Series, pd.Series, pd.Series]:
-    """Compute 10% Vol-Control equity allocation (%), Risk-Parity equity weight (%), and blended raw score."""
+    """Compute 10% Vol-Control (50/50 blend of 20d & 63d sleeves), Risk-Parity equity weight (%), and blended raw score."""
     spy_ret = np.log(adj_close["SPY"] / adj_close["SPY"].shift(1))
-    vol_20 = spy_ret.rolling(20, min_periods=15).std(ddof=1) * np.sqrt(252.0)
-    vol_63 = spy_ret.rolling(63, min_periods=40).std(ddof=1) * np.sqrt(252.0)
-    eff_vol = pd.concat([vol_20, vol_63], axis=1).max(axis=1).clip(lower=0.06)
+    vol_20 = (spy_ret.rolling(20, min_periods=15).std(ddof=1) * np.sqrt(252.0)).clip(lower=0.06)
+    vol_63 = (spy_ret.rolling(63, min_periods=40).std(ddof=1) * np.sqrt(252.0)).clip(lower=0.06)
 
-    # 10% annualized vol target, capped [15%, 150%], smoothed 3 days
-    vc_alloc = (100.0 * (0.10 / eff_vol)).clip(15.0, 150.0).ewm(span=3, min_periods=1).mean()
+    # Industry average of 1M (20d) and 3M (63d) 10% target-volatility sleeves, capped [15%, 150%], smoothed 3 days
+    vc_20 = (100.0 * (0.10 / vol_20)).clip(15.0, 150.0)
+    vc_63 = (100.0 * (0.10 / vol_63)).clip(15.0, 150.0)
+    vc_alloc = (0.50 * vc_20 + 0.50 * vc_63).ewm(span=3, min_periods=1).mean()
 
     # Risk Parity: inverse-vol equity weight against intermediate & long Treasuries
     ief_ret = np.log(adj_close["IEF"] / adj_close["IEF"].shift(1)) if "IEF" in adj_close.columns else spy_ret * 0.3
@@ -204,14 +205,16 @@ def compute_vol_control_and_rp(adj_close: pd.DataFrame) -> Tuple[pd.Series, pd.S
 
 
 def compute_hf_spec_cohort(ds: MarketDataset) -> pd.Series:
-    """Hedge Funds & Speculative Futures positioning raw composite."""
+    """Long/Short Hedge Fund equity-book beta & cyclical/credit risk-appetite composite.
+
+    Intentionally excludes CFTC Leveraged Funds index futures net positions because post-2022
+    multi-strategy pod-shop index hedging and basis trades invert the futures net signal
+    relative to true cash-equity L/S net exposure.
+    """
     adj = ds.adj_close
     spy_ret = np.log(adj["SPY"] / adj["SPY"].shift(1))
 
-    # 1. CFTC TFF Leveraged Funds Net % of OI (causally lagged +3d)
-    cftc_lev = ds.cftc_daily["us_lev_net_pct_oi"]
-
-    # 2. Rolling 63d Hedge Fund Equity Beta (QAI vs SPY)
+    # 1. Rolling 63d Hedge Fund Equity Beta (QAI vs SPY)
     if "QAI" in adj.columns:
         qai_ret = np.log(adj["QAI"] / adj["QAI"].shift(1))
         cov = qai_ret.rolling(63, min_periods=40).cov(spy_ret)
@@ -220,21 +223,31 @@ def compute_hf_spec_cohort(ds: MarketDataset) -> pd.Series:
     else:
         hf_beta = pd.Series(np.nan, index=adj.index)
 
-    # 3. Cyclical & High-Yield Risk Appetite (QQQ/XLP + HYG/IEF 63d log-ratio momentum)
-    parts: List[pd.Series] = []
+    # 2. High-Beta / Cyclical vs. Defensive Factor Positioning (QQQ/XLP + IWM/USMV 63d momentum)
+    factor_parts: List[pd.Series] = []
     if "QQQ" in adj.columns and "XLP" in adj.columns:
-        ratio_cyc = np.log(adj["QQQ"] / adj["XLP"])
-        parts.append(ratio_cyc - ratio_cyc.shift(63))
+        r_cyc = np.log(adj["QQQ"] / adj["XLP"])
+        factor_parts.append(r_cyc - r_cyc.shift(63))
+    if "IWM" in adj.columns and "USMV" in adj.columns:
+        r_beta = np.log(adj["IWM"] / adj["USMV"])
+        factor_parts.append(r_beta - r_beta.shift(63))
+    elif "IWM" in adj.columns and "XLP" in adj.columns:
+        r_beta = np.log(adj["IWM"] / adj["XLP"])
+        factor_parts.append(r_beta - r_beta.shift(63))
+    cyclical_tilt = sum(factor_parts) / len(factor_parts) if factor_parts else pd.Series(np.nan, index=adj.index)
+
+    # 3. Credit Risk-On Appetite (HYG/IEF 63d log-ratio momentum)
     if "HYG" in adj.columns and "IEF" in adj.columns:
-        ratio_hy = np.log(adj["HYG"] / adj["IEF"])
-        parts.append(ratio_hy - ratio_hy.shift(63))
-    risk_appetite = sum(parts) / len(parts) if parts else pd.Series(np.nan, index=adj.index)
+        r_hy = np.log(adj["HYG"] / adj["IEF"])
+        credit_risk = r_hy - r_hy.shift(63)
+    else:
+        credit_risk = pd.Series(np.nan, index=adj.index)
 
     return _blend_causal_components(
         [
-            (cftc_lev, 0.50),
-            (hf_beta, 0.30),
-            (risk_appetite, 0.20),
+            (hf_beta, 0.40),
+            (cyclical_tilt, 0.35),
+            (credit_risk, 0.25),
         ],
         min_periods=180,
     )
@@ -408,12 +421,13 @@ def forecast_systematic_scenarios(
         cta_delta = cta_proj - cta_current_pct
         cta_flow_bn = (cta_delta / 100.0) * CTA_US_EQUITY_AUM_BN
 
-        # 10% Vol-Control projected allocation
+        # 10% Vol-Control projected allocation (50/50 blend of 20d and 63d sleeves)
         spy_ret = np.log(ext_df["SPY"] / ext_df["SPY"].shift(1))
-        v20 = spy_ret.rolling(20, min_periods=15).std(ddof=1) * np.sqrt(252.0)
-        v63 = spy_ret.rolling(63, min_periods=40).std(ddof=1) * np.sqrt(252.0)
-        eff_v = pd.concat([v20, v63], axis=1).max(axis=1).clip(lower=0.06)
-        vc_series = (100.0 * (0.10 / eff_v)).clip(15.0, 150.0).ewm(span=3, min_periods=1).mean()
+        v20 = (spy_ret.rolling(20, min_periods=15).std(ddof=1) * np.sqrt(252.0)).clip(lower=0.06)
+        v63 = (spy_ret.rolling(63, min_periods=40).std(ddof=1) * np.sqrt(252.0)).clip(lower=0.06)
+        vc_20 = (100.0 * (0.10 / v20)).clip(15.0, 150.0)
+        vc_63 = (100.0 * (0.10 / v63)).clip(15.0, 150.0)
+        vc_series = (0.50 * vc_20 + 0.50 * vc_63).ewm(span=3, min_periods=1).mean()
         vc_proj = float(vc_series.iloc[-1])
         vc_delta = vc_proj - vc_current_pct
         vc_flow_bn = (vc_delta / 100.0) * VOL_CONTROL_US_EQUITY_AUM_BN
