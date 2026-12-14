@@ -7,15 +7,32 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
+<script>
+  (function() {
+    try {
+      var saved = localStorage.getItem('eq_pos_theme');
+      if (saved === 'light' || saved === 'dark') {
+        document.documentElement.setAttribute('data-theme', saved);
+      }
+    } catch (e) {}
+  })();
+</script>
 <style>
   :root {
     --bg: #080B13;
     --bg-elev: #0F1422;
+    --sidebar-bg: linear-gradient(180deg, #0D111E 0%, #090C14 100%);
     --card: #131929;
     --card-2: #182035;
+    --card-shadow: none;
     --border: #222C45;
     --border-bright: #334066;
+    --row-border: rgba(34,44,69,0.65);
+    --row-border-soft: rgba(34,44,69,0.45);
+    --row-hover: rgba(139,92,246,0.06);
     --text: #EEF2FF;
+    --text-strong: #FFFFFF;
+    --text-secondary: #CBD5E1;
     --muted: #8E9BB8;
     --dim: #5C6885;
     --violet: #8B5CF6;
@@ -26,11 +43,83 @@
     --amber: #F59E0B;
     --blue: #3B82F6;
     --pink: #EC4899;
+    --nav-hover-bg: rgba(139,92,246,0.08);
+    --nav-active-bg: rgba(139,92,246,0.16);
+    --nav-active-border: rgba(139,92,246,0.42);
+    --nav-active-text: #FFFFFF;
+    --callout-bg: rgba(139,92,246,0.08);
+    --callout-border: rgba(139,92,246,0.28);
+    --callout-text: #D8D4F2;
+    --dotplot-mid-bg: rgba(30,41,66,0.5);
+    --dotplot-mid-line: rgba(142,155,184,0.35);
+    --dotplot-dot-border: #FFFFFF;
+    --dotplot-dot-shadow: 0 0 8px rgba(0,0,0,0.6);
+    --badge-cl-bg: rgba(244,63,94,0.15);
+    --badge-cl-border: rgba(244,63,94,0.45);
+    --badge-cl-text: #FDA4AF;
+    --badge-am-bg: rgba(245,158,11,0.15);
+    --badge-am-border: rgba(245,158,11,0.45);
+    --badge-am-text: #FCD34D;
+    --badge-cs-bg: rgba(16,185,129,0.15);
+    --badge-cs-border: rgba(16,185,129,0.45);
+    --badge-cs-text: #6EE7B7;
+    --badge-nt-bg: rgba(139,92,246,0.14);
+    --badge-nt-border: rgba(139,92,246,0.4);
+    --badge-nt-text: #DDD6FE;
     --font: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
     --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
   }
+  html[data-theme="light"] {
+    --bg: #F3F6FA;
+    --bg-elev: #F8FAFC;
+    --sidebar-bg: linear-gradient(180deg, #FFFFFF 0%, #F8FAFC 100%);
+    --card: #FFFFFF;
+    --card-2: #EEF2F7;
+    --card-shadow: 0 1px 2px rgba(15,23,42,0.05);
+    --border: #DCE3EE;
+    --border-bright: #C2CDDF;
+    --row-border: rgba(203,213,225,0.75);
+    --row-border-soft: rgba(203,213,225,0.55);
+    --row-hover: rgba(124,58,237,0.045);
+    --text: #0F172A;
+    --text-strong: #0B1220;
+    --text-secondary: #334155;
+    --muted: #52607A;
+    --dim: #64748B;
+    --violet: #7C3AED;
+    --violet-soft: #6D28D9;
+    --cyan: #0891B2;
+    --green: #059669;
+    --red: #E11D48;
+    --amber: #D97706;
+    --blue: #2563EB;
+    --pink: #DB2777;
+    --nav-hover-bg: rgba(124,58,237,0.07);
+    --nav-active-bg: rgba(124,58,237,0.11);
+    --nav-active-border: rgba(124,58,237,0.34);
+    --nav-active-text: #5B21B6;
+    --callout-bg: rgba(124,58,237,0.06);
+    --callout-border: rgba(124,58,237,0.24);
+    --callout-text: #1E293B;
+    --dotplot-mid-bg: rgba(226,232,240,0.85);
+    --dotplot-mid-line: rgba(100,116,139,0.45);
+    --dotplot-dot-border: #FFFFFF;
+    --dotplot-dot-shadow: 0 1px 4px rgba(15,23,42,0.32);
+    --badge-cl-bg: rgba(225,29,72,0.10);
+    --badge-cl-border: rgba(225,29,72,0.34);
+    --badge-cl-text: #BE123C;
+    --badge-am-bg: rgba(217,119,6,0.11);
+    --badge-am-border: rgba(217,119,6,0.36);
+    --badge-am-text: #B45309;
+    --badge-cs-bg: rgba(5,150,105,0.10);
+    --badge-cs-border: rgba(5,150,105,0.34);
+    --badge-cs-text: #047857;
+    --badge-nt-bg: rgba(124,58,237,0.10);
+    --badge-nt-border: rgba(124,58,237,0.30);
+    --badge-nt-text: #6D28D9;
+  }
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  html, body { background: var(--bg); color: var(--text); font-family: var(--font); font-size: 13px; line-height: 1.5; min-height: 100vh; }
+  html, body { background: var(--bg); color: var(--text); font-family: var(--font); font-size: 13px; line-height: 1.5; min-height: 100vh; transition: background-color 0.18s ease, color 0.18s ease; }
   .app { display: grid; grid-template-columns: 236px 1fr; min-height: 100vh; }
   @media (max-width: 980px) {
     .app { grid-template-columns: 1fr; }
@@ -38,7 +127,7 @@
     .nav-list { display: flex; flex-wrap: wrap; gap: 6px; }
   }
   .sidebar {
-    background: linear-gradient(180deg, #0D111E 0%, #090C14 100%);
+    background: var(--sidebar-bg);
     border-right: 1px solid var(--border);
     padding: 20px 14px;
     display: flex;
@@ -47,7 +136,7 @@
   }
   .brand { padding: 4px 10px 14px; border-bottom: 1px solid var(--border); }
   .brand-kicker { font-size: 10px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(--violet-soft); }
-  .brand-title { font-size: 18px; font-weight: 700; color: #FFF; margin-top: 3px; letter-spacing: -0.3px; }
+  .brand-title { font-size: 18px; font-weight: 700; color: var(--text-strong); margin-top: 3px; letter-spacing: -0.3px; }
   .brand-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
   .nav-group-label { font-size: 10px; font-weight: 700; letter-spacing: 1.4px; text-transform: uppercase; color: var(--dim); padding: 0 10px; margin-bottom: 6px; }
   .nav-list { list-style: none; display: flex; flex-direction: column; gap: 3px; }
@@ -57,39 +146,49 @@
     font-family: var(--font); font-size: 12.5px; font-weight: 500;
     display: flex; align-items: center; justify-content: space-between; transition: all 0.15s ease;
   }
-  .nav-btn:hover { background: rgba(139,92,246,0.08); color: #FFF; }
-  .nav-btn.active { background: rgba(139,92,246,0.16); border-color: rgba(139,92,246,0.42); color: #FFF; font-weight: 600; }
+  .nav-btn:hover { background: var(--nav-hover-bg); color: var(--text-strong); }
+  .nav-btn.active { background: var(--nav-active-bg); border-color: var(--nav-active-border); color: var(--nav-active-text); font-weight: 600; }
   .nav-pill { font-family: var(--mono); font-size: 10px; padding: 1px 6px; border-radius: 99px; background: var(--card-2); color: var(--violet-soft); }
   .sidebar-footer { margin-top: auto; padding: 12px 10px 0; border-top: 1px solid var(--border); font-size: 11px; color: var(--dim); }
   .sidebar-footer .mono { font-family: var(--mono); color: var(--muted); }
 
   .main { padding: 20px 26px 36px; max-width: 1480px; width: 100%; margin: 0 auto; }
   .topbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
-  .topbar h1 { font-size: 20px; font-weight: 700; letter-spacing: -0.3px; color: #FFF; }
+  .topbar h1 { font-size: 20px; font-weight: 700; letter-spacing: -0.3px; color: var(--text-strong); }
   .topbar-meta { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .theme-toggle {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 4px 11px; border-radius: 99px;
+    border: 1px solid var(--border-bright); background: var(--card); color: var(--text);
+    font-family: var(--font); font-size: 11.5px; font-weight: 600; cursor: pointer;
+    box-shadow: var(--card-shadow); transition: all 0.15s ease;
+  }
+  .theme-toggle:hover { border-color: var(--violet); color: var(--violet-soft); }
+  .theme-toggle svg { width: 14px; height: 14px; display: block; flex-shrink: 0; }
   .badge {
     display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 600;
     padding: 3px 9px; border-radius: 99px; border: 1px solid var(--border-bright); background: var(--card-2); color: var(--text);
   }
-  .badge.crowded-long { background: rgba(244,63,94,0.15); border-color: rgba(244,63,94,0.45); color: #FDA4AF; }
-  .badge.amber { background: rgba(245,158,11,0.15); border-color: rgba(245,158,11,0.45); color: #FCD34D; }
-  .badge.crowded-short { background: rgba(16,185,129,0.15); border-color: rgba(16,185,129,0.45); color: #6EE7B7; }
-  .badge.neutral { background: rgba(139,92,246,0.14); border-color: rgba(139,92,246,0.4); color: #DDD6FE; }
+  .badge.crowded-long { background: var(--badge-cl-bg); border-color: var(--badge-cl-border); color: var(--badge-cl-text); }
+  .badge.amber { background: var(--badge-am-bg); border-color: var(--badge-am-border); color: var(--badge-am-text); }
+  .badge.crowded-short { background: var(--badge-cs-bg); border-color: var(--badge-cs-border); color: var(--badge-cs-text); }
+  .badge.neutral { background: var(--badge-nt-bg); border-color: var(--badge-nt-border); color: var(--badge-nt-text); }
 
   .kpi-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; margin-bottom: 18px; }
   @media (max-width: 1200px) { .kpi-grid { grid-template-columns: repeat(3, 1fr); } }
   @media (max-width: 640px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
   .kpi {
     background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 13px 14px;
-    display: flex; flex-direction: column; gap: 4px;
+    display: flex; flex-direction: column; gap: 4px; box-shadow: var(--card-shadow);
   }
   .kpi-label { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.9px; color: var(--muted); font-weight: 600; }
-  .kpi-val { font-family: var(--mono); font-size: 21px; font-weight: 700; color: #FFF; font-variant-numeric: tabular-nums; }
+  .kpi-val { font-family: var(--mono); font-size: 21px; font-weight: 700; color: var(--text-strong); font-variant-numeric: tabular-nums; }
   .kpi-sub { font-size: 11px; color: var(--muted); font-family: var(--mono); }
 
   .controls-bar {
     display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
     background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px; margin-bottom: 16px;
+    box-shadow: var(--card-shadow);
   }
   .ctrl-group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
   .ctrl-label { font-size: 11px; color: var(--muted); font-weight: 600; margin-right: 4px; text-transform: uppercase; letter-spacing: 0.7px; }
@@ -98,12 +197,12 @@
     padding: 5px 10px; border-radius: 6px; font-family: var(--mono); font-size: 11px; font-weight: 600;
     cursor: pointer; transition: all 0.14s ease;
   }
-  .pill-btn:hover { border-color: var(--violet); color: #FFF; }
-  .pill-btn.active { background: var(--violet); border-color: var(--violet); color: #FFF; }
+  .pill-btn:hover { border-color: var(--violet); color: var(--text-strong); }
+  .pill-btn.active { background: var(--violet); border-color: var(--violet); color: #FFFFFF; }
 
-  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; margin-bottom: 16px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; margin-bottom: 16px; box-shadow: var(--card-shadow); }
   .card-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
-  .card-title { font-size: 14px; font-weight: 700; color: #FFF; }
+  .card-title { font-size: 14px; font-weight: 700; color: var(--text-strong); }
   .card-sub { font-size: 11.5px; color: var(--muted); }
   .chart-box { width: 100%; height: 400px; }
   .chart-box-sm { width: 100%; height: 300px; }
@@ -119,8 +218,8 @@
     text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border-bright);
     color: var(--muted); font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.7px; font-weight: 600;
   }
-  table.data-table td { padding: 8.5px 10px; border-bottom: 1px solid rgba(34,44,69,0.65); font-variant-numeric: tabular-nums; }
-  table.data-table tr:hover td { background: rgba(139,92,246,0.05); }
+  table.data-table td { padding: 8.5px 10px; border-bottom: 1px solid var(--row-border); font-variant-numeric: tabular-nums; }
+  table.data-table tr:hover td { background: var(--row-hover); }
   .num { text-align: right !important; font-family: var(--mono); }
   .pos { color: var(--green); }
   .neg { color: var(--red); }
@@ -141,16 +240,16 @@
   /* Horizontal percentile dot-plot */
   .dotplot-wrap { display: flex; flex-direction: column; gap: 14px; }
   .dotplot-group-title { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: var(--violet-soft); margin-bottom: 6px; }
-  .dotplot-row { display: grid; grid-template-columns: 170px 1fr 78px; align-items: center; gap: 12px; padding: 5px 0; border-bottom: 1px solid rgba(34,44,69,0.45); }
+  .dotplot-row { display: grid; grid-template-columns: 170px 1fr 78px; align-items: center; gap: 12px; padding: 5px 0; border-bottom: 1px solid var(--row-border-soft); }
   .dotplot-track {
     position: relative; height: 16px; border-radius: 99px;
-    background: linear-gradient(90deg, rgba(16,185,129,0.22) 0%, rgba(16,185,129,0.22) 10%, rgba(30,41,66,0.5) 10%, rgba(30,41,66,0.5) 90%, rgba(244,63,94,0.22) 90%, rgba(244,63,94,0.22) 100%);
+    background: linear-gradient(90deg, rgba(16,185,129,0.22) 0%, rgba(16,185,129,0.22) 10%, var(--dotplot-mid-bg) 10%, var(--dotplot-mid-bg) 90%, rgba(244,63,94,0.22) 90%, rgba(244,63,94,0.22) 100%);
     border: 1px solid var(--border);
   }
-  .dotplot-mid { position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: rgba(142,155,184,0.35); }
+  .dotplot-mid { position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: var(--dotplot-mid-line); }
   .dotplot-dot {
     position: absolute; top: 50%; transform: translate(-50%, -50%);
-    width: 12px; height: 12px; border-radius: 50%; border: 2px solid #FFF; box-shadow: 0 0 8px rgba(0,0,0,0.6);
+    width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--dotplot-dot-border); box-shadow: var(--dotplot-dot-shadow);
   }
   .sector-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
   @media (max-width: 1200px) { .sector-grid { grid-template-columns: repeat(3, 1fr); } }
@@ -161,8 +260,8 @@
   .audit-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
   @media (max-width: 880px) { .audit-grid { grid-template-columns: 1fr; } }
   .callout {
-    background: rgba(139,92,246,0.08); border: 1px solid rgba(139,92,246,0.28); border-radius: 10px;
-    padding: 13px 15px; font-size: 12px; color: #D8D4F2;
+    background: var(--callout-bg); border: 1px solid var(--callout-border); border-radius: 10px;
+    padding: 13px 15px; font-size: 12px; color: var(--callout-text);
   }
 </style>
 </head>
@@ -204,6 +303,7 @@
       <div class="topbar-meta">
         <span class="badge" id="revisionBadge">Revision: Restated (All)</span>
         <span class="badge" id="statusBadge">--</span>
+        <button class="theme-toggle" id="themeToggleBtn" type="button" aria-label="Toggle light and dark theme"></button>
       </div>
     </header>
 
@@ -451,11 +551,64 @@ const state = {
   zmode: 'z_all',  // z_all | z_pit | z_5y | z_2y
   showSpx: true,
   sectorFilter: 'ALL',
+  theme: document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark',
   charts: {},
 };
 
 const fmtSigned = (v, d = 2, suffix = '') => (v == null || isNaN(v)) ? '--' : `${v >= 0 ? '+' : ''}${Number(v).toFixed(d)}${suffix}`;
 const fmtNum = (v, d = 2, suffix = '') => (v == null || isNaN(v)) ? '--' : `${Number(v).toFixed(d)}${suffix}`;
+
+function getThemePalette() {
+  const light = state.theme === 'light';
+  return {
+    light,
+    tooltipBg: light ? '#FFFFFF' : '#0F1422',
+    tooltipBorder: light ? '#CBD5E1' : '#334066',
+    tooltipText: light ? '#0F172A' : '#EEF2FF',
+    tooltipSub: light ? '#334155' : '#CBD5E1',
+    tooltipDivider: light ? '#E2E8F0' : '#222C45',
+    axisLine: light ? '#CBD5E1' : '#222C45',
+    axisLabel: light ? '#475569' : '#8E9BB8',
+    axisLabelStrong: light ? '#1E293B' : '#E2E8F0',
+    splitLine: light ? 'rgba(203,213,225,0.65)' : 'rgba(34,44,69,0.55)',
+    splitLineSoft: light ? 'rgba(203,213,225,0.5)' : 'rgba(34,44,69,0.45)',
+    zeroLine: light ? '#94A3B8' : '#475569',
+    legendText: light ? '#334155' : '#CBD5E1',
+    zoomBg: light ? '#F1F5F9' : '#0D111E',
+    zoomBorder: light ? '#CBD5E1' : '#222C45',
+    zoomFiller: light ? 'rgba(124,58,237,0.16)' : 'rgba(139,92,246,0.2)',
+    combinedLine: light ? '#6D28D9' : '#A78BFA',
+    combinedGradTop: light ? 'rgba(124,58,237,0.22)' : 'rgba(139,92,246,0.28)',
+    combinedGradMid: light ? 'rgba(124,58,237,0.02)' : 'rgba(139,92,246,0.03)',
+    combinedGradBot: light ? 'rgba(5,150,105,0.12)' : 'rgba(16,185,129,0.12)',
+    spxLine: light ? 'rgba(71,85,105,0.62)' : 'rgba(148,163,184,0.55)',
+    benchLine: light ? '#64748B' : '#94A3B8',
+    netFlowLine: light ? '#0F172A' : '#FFFFFF',
+    accentViolet: light ? '#6D28D9' : '#A78BFA',
+    sparkZero: light ? '#CBD5E1' : '#334066',
+    pos: light ? '#059669' : '#10B981',
+    neg: light ? '#E11D48' : '#F43F5E',
+    amber: light ? '#D97706' : '#F59E0B',
+  };
+}
+
+function syncThemeToggle() {
+  const btn = document.getElementById('themeToggleBtn');
+  if (!btn) return;
+  const light = state.theme === 'light';
+  btn.innerHTML = light
+    ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg><span>Dark</span>`
+    : `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path></svg><span>Light</span>`;
+  btn.title = light ? 'Switch to Dark mode' : 'Switch to Light mode';
+}
+
+function applyTheme(theme) {
+  state.theme = theme === 'light' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', state.theme);
+  try { localStorage.setItem('eq_pos_theme', state.theme); } catch (e) {}
+  syncThemeToggle();
+  renderActiveView();
+}
 
 function regimeBadgeClass(regime) {
   if (regime === 'CROWDED_LONG') return 'crowded-long';
@@ -465,12 +618,13 @@ function regimeBadgeClass(regime) {
 }
 
 function zColor(z) {
-  if (z == null) return '#EEF2FF';
-  if (z >= 1.5) return '#F43F5E';
-  if (z >= 1.25) return '#F59E0B';
-  if (z <= -1.5) return '#10B981';
-  if (z <= -1.25) return '#34D399';
-  return '#A78BFA';
+  const light = state.theme === 'light';
+  if (z == null) return light ? '#0F172A' : '#EEF2FF';
+  if (z >= 1.5) return light ? '#E11D48' : '#F43F5E';
+  if (z >= 1.25) return light ? '#D97706' : '#F59E0B';
+  if (z <= -1.5) return light ? '#059669' : '#10B981';
+  if (z <= -1.25) return light ? '#0D9488' : '#34D399';
+  return light ? '#6D28D9' : '#A78BFA';
 }
 
 function getSliceIndices(dates, lookback) {
@@ -495,6 +649,7 @@ function getChart(id) {
 }
 
 function renderHeaderAndKpis() {
+  const T = getThemePalette();
   const snap = DATA.snapshot;
   const meta = DATA.meta;
   const zVal = snap[`combined_${state.zmode}`];
@@ -508,9 +663,9 @@ function renderHeaderAndKpis() {
   document.getElementById('sbStart').textContent = meta.history_start;
   document.getElementById('navZBadge').textContent = fmtSigned(zVal, 2, 'σ');
   document.getElementById('topbarMeta').innerHTML =
-    `<span>As of <strong style="color:#FFF">${meta.as_of_date}</strong></span>` +
-    `<span>·</span><span>SPX <strong style="color:#FFF">${fmtNum(snap.spx_close, 2)}</strong> (${fmtSigned(snap.spx_1d_pct, 2, '%')} 1D)</span>` +
-    `<span>·</span><span>VIX <strong style="color:#FFF">${fmtNum(snap.vix, 2)}</strong></span>`;
+    `<span>As of <strong style="color:var(--text-strong)">${meta.as_of_date}</strong></span>` +
+    `<span>·</span><span>SPX <strong style="color:var(--text-strong)">${fmtNum(snap.spx_close, 2)}</strong> (${fmtSigned(snap.spx_1d_pct, 2, '%')} 1D)</span>` +
+    `<span>·</span><span>VIX <strong style="color:var(--text-strong)">${fmtNum(snap.vix, 2)}</strong></span>`;
 
   document.getElementById('revisionBadge').textContent = revLabels[state.zmode];
   const sb = document.getElementById('statusBadge');
@@ -525,7 +680,7 @@ function renderHeaderAndKpis() {
     </div>
     <div class="kpi">
       <div class="kpi-label">1M Change (20D)</div>
-      <div class="kpi-val" style="color:${(chg1m||0)>=0?'#10B981':'#F43F5E'}">${fmtSigned(chg1m, 2, 'σ')}</div>
+      <div class="kpi-val" style="color:${(chg1m||0)>=0?T.pos:T.neg}">${fmtSigned(chg1m, 2, 'σ')}</div>
       <div class="kpi-sub">SPX 1M: ${fmtSigned(snap.spx_1m_pct, 2, '%')}</div>
     </div>
     <div class="kpi">
@@ -552,6 +707,7 @@ function renderHeaderAndKpis() {
 }
 
 function renderCombinedView() {
+  const T = getThemePalette();
   const ts = DATA.timeseries;
   const [sIdx, eIdx] = getSliceIndices(ts.dates, state.lookback);
   const dates = ts.dates.slice(sIdx, eIdx);
@@ -566,30 +722,30 @@ function renderCombinedView() {
       data: zArr,
       yAxisIndex: 0,
       showSymbol: false,
-      lineStyle: { width: 2.2, color: '#A78BFA' },
+      lineStyle: { width: 2.2, color: T.combinedLine },
       areaStyle: {
         color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-          { offset: 0, color: 'rgba(139,92,246,0.28)' },
-          { offset: 0.5, color: 'rgba(139,92,246,0.03)' },
-          { offset: 1, color: 'rgba(16,185,129,0.12)' },
+          { offset: 0, color: T.combinedGradTop },
+          { offset: 0.5, color: T.combinedGradMid },
+          { offset: 1, color: T.combinedGradBot },
         ]),
       },
       markLine: {
         silent: true,
         symbol: 'none',
-        label: { color: '#8E9BB8', fontSize: 10, fontFamily: 'JetBrains Mono' },
+        label: { color: T.axisLabel, fontSize: 10, fontFamily: 'JetBrains Mono' },
         data: [
-          { yAxis: 1.5, lineStyle: { color: '#F43F5E', type: 'dashed', width: 1.2 }, label: { formatter: '+1.5σ Crowded Long' } },
-          { yAxis: 1.25, lineStyle: { color: '#F59E0B', type: 'dotted', width: 1 }, label: { formatter: '+1.25σ Amber' } },
-          { yAxis: 0, lineStyle: { color: '#475569', type: 'solid', width: 1 }, label: { show: false } },
-          { yAxis: -1.5, lineStyle: { color: '#10B981', type: 'dashed', width: 1.2 }, label: { formatter: '−1.5σ Crowded Short' } },
+          { yAxis: 1.5, lineStyle: { color: T.neg, type: 'dashed', width: 1.2 }, label: { formatter: '+1.5σ Crowded Long' } },
+          { yAxis: 1.25, lineStyle: { color: T.amber, type: 'dotted', width: 1 }, label: { formatter: '+1.25σ Amber' } },
+          { yAxis: 0, lineStyle: { color: T.zeroLine, type: 'solid', width: 1 }, label: { show: false } },
+          { yAxis: -1.5, lineStyle: { color: T.pos, type: 'dashed', width: 1.2 }, label: { formatter: '−1.5σ Crowded Short' } },
         ],
       },
       markArea: {
         silent: true,
         data: [
-          [{ yAxis: 1.5, itemStyle: { color: 'rgba(244,63,94,0.08)' } }, { yAxis: 3.5 }],
-          [{ yAxis: -3.5, itemStyle: { color: 'rgba(16,185,129,0.08)' } }, { yAxis: -1.5 }],
+          [{ yAxis: 1.5, itemStyle: { color: T.light ? 'rgba(225,29,72,0.06)' : 'rgba(244,63,94,0.08)' } }, { yAxis: 3.5 }],
+          [{ yAxis: -3.5, itemStyle: { color: T.light ? 'rgba(5,150,105,0.06)' : 'rgba(16,185,129,0.08)' } }, { yAxis: -1.5 }],
         ],
       },
     },
@@ -601,7 +757,7 @@ function renderCombinedView() {
       data: spxArr,
       yAxisIndex: 1,
       showSymbol: false,
-      lineStyle: { width: 1.5, color: 'rgba(148,163,184,0.55)' },
+      lineStyle: { width: 1.5, color: T.spxLine },
     });
   }
 
@@ -609,9 +765,9 @@ function renderCombinedView() {
     backgroundColor: 'transparent',
     tooltip: {
       trigger: 'axis',
-      backgroundColor: '#0F1422',
-      borderColor: '#334066',
-      textStyle: { color: '#EEF2FF', fontSize: 12, fontFamily: 'JetBrains Mono' },
+      backgroundColor: T.tooltipBg,
+      borderColor: T.tooltipBorder,
+      textStyle: { color: T.tooltipText, fontSize: 12, fontFamily: 'JetBrains Mono' },
       formatter: params => {
         if (!params.length) return '';
         const localIdx = params[0].dataIndex;
@@ -620,9 +776,9 @@ function renderCombinedView() {
         const z = ts.combined[state.zmode][absIdx];
         const spx = ts.spx[absIdx];
         const vix = ts.vix[absIdx];
-        let html = `<div style="font-weight:700;margin-bottom:5px;color:#A78BFA">${dt}</div>`;
+        let html = `<div style="font-weight:700;margin-bottom:5px;color:${T.accentViolet}">${dt}</div>`;
         html += `<div>Combined: <strong style="color:${zColor(z)}">${fmtSigned(z, 2, 'σ')}</strong> · SPX: <strong>${fmtNum(spx, 1)}</strong> · VIX: ${fmtNum(vix, 1)}</div>`;
-        html += `<div style="margin-top:5px;padding-top:5px;border-top:1px solid #222C45;font-size:11px;color:#CBD5E1">`;
+        html += `<div style="margin-top:5px;padding-top:5px;border-top:1px solid ${T.tooltipDivider};font-size:11px;color:${T.tooltipSub}">`;
         DATA.cohorts.forEach(c => {
           const cv = ts.cohorts[c.id][state.zmode][absIdx];
           html += `<div><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:${c.color};margin-right:5px"></span>${c.short_name}: <strong>${fmtSigned(cv, 2, 'σ')}</strong></div>`;
@@ -632,14 +788,14 @@ function renderCombinedView() {
       },
     },
     grid: { left: 50, right: state.showSpx ? 62 : 24, top: 22, bottom: 58 },
-    xAxis: { type: 'category', data: dates, axisLine: { lineStyle: { color: '#222C45' } }, axisLabel: { color: '#8E9BB8', fontSize: 11 } },
+    xAxis: { type: 'category', data: dates, axisLine: { lineStyle: { color: T.axisLine } }, axisLabel: { color: T.axisLabel, fontSize: 11 } },
     yAxis: [
-      { type: 'value', min: -3.2, max: 3.2, axisLabel: { color: '#8E9BB8', formatter: v => `${v > 0 ? '+' : ''}${v.toFixed(1)}σ`, fontFamily: 'JetBrains Mono', fontSize: 11 }, splitLine: { lineStyle: { color: 'rgba(34,44,69,0.55)' } } },
-      { type: 'value', show: state.showSpx, scale: true, axisLabel: { color: '#64748B', fontSize: 10.5, fontFamily: 'JetBrains Mono' }, splitLine: { show: false } },
+      { type: 'value', min: -3.2, max: 3.2, axisLabel: { color: T.axisLabel, formatter: v => `${v > 0 ? '+' : ''}${v.toFixed(1)}σ`, fontFamily: 'JetBrains Mono', fontSize: 11 }, splitLine: { lineStyle: { color: T.splitLine } } },
+      { type: 'value', show: state.showSpx, scale: true, axisLabel: { color: T.axisLabel, fontSize: 10.5, fontFamily: 'JetBrains Mono' }, splitLine: { show: false } },
     ],
     dataZoom: [
       { type: 'inside' },
-      { type: 'slider', height: 22, bottom: 8, borderColor: '#222C45', backgroundColor: '#0D111E', fillerColor: 'rgba(139,92,246,0.2)', textStyle: { color: '#8E9BB8' } },
+      { type: 'slider', height: 22, bottom: 8, borderColor: T.zoomBorder, backgroundColor: T.zoomBg, fillerColor: T.zoomFiller, textStyle: { color: T.axisLabel } },
     ],
     series,
   }, true);
@@ -649,10 +805,10 @@ function renderCombinedView() {
   const sorted = [...DATA.cohorts].sort((a, b) => (a[state.zmode] || 0) - (b[state.zmode] || 0));
   barChart.setOption({
     backgroundColor: 'transparent',
-    tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, backgroundColor: '#0F1422', borderColor: '#334066', textStyle: { color: '#EEF2FF', fontFamily: 'JetBrains Mono', fontSize: 12 } },
-    grid: { left: 118, right: 34, top: 14, bottom: 26 },
-    xAxis: { type: 'value', min: -3, max: 3, axisLabel: { color: '#8E9BB8', formatter: v => `${v > 0 ? '+' : ''}${v}σ`, fontFamily: 'JetBrains Mono', fontSize: 10.5 }, splitLine: { lineStyle: { color: 'rgba(34,44,69,0.55)' } } },
-    yAxis: { type: 'category', data: sorted.map(c => c.short_name), axisLine: { lineStyle: { color: '#222C45' } }, axisLabel: { color: '#E2E8F0', fontSize: 11.5 } },
+    tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, backgroundColor: T.tooltipBg, borderColor: T.tooltipBorder, textStyle: { color: T.tooltipText, fontFamily: 'JetBrains Mono', fontSize: 12 } },
+    grid: { left: 118, right: 38, top: 14, bottom: 26 },
+    xAxis: { type: 'value', min: -3, max: 3, axisLabel: { color: T.axisLabel, formatter: v => `${v > 0 ? '+' : ''}${v}σ`, fontFamily: 'JetBrains Mono', fontSize: 10.5 }, splitLine: { lineStyle: { color: T.splitLine } } },
+    yAxis: { type: 'category', data: sorted.map(c => c.short_name), axisLine: { lineStyle: { color: T.axisLine } }, axisLabel: { color: T.axisLabelStrong, fontSize: 11.5 } },
     series: [{
       type: 'bar',
       barWidth: 18,
@@ -660,12 +816,12 @@ function renderCombinedView() {
         value: c[state.zmode],
         itemStyle: { color: c.color, borderRadius: (c[state.zmode] || 0) >= 0 ? [0, 4, 4, 0] : [4, 0, 0, 4] },
       })),
-      label: { show: true, position: 'outside', color: '#EEF2FF', fontFamily: 'JetBrains Mono', fontSize: 11, formatter: p => fmtSigned(p.value, 2, 'σ') },
+      label: { show: true, position: 'outside', color: T.tooltipText, fontFamily: 'JetBrains Mono', fontSize: 11, formatter: p => fmtSigned(p.value, 2, 'σ') },
       markLine: {
         silent: true, symbol: 'none',
         data: [
-          { xAxis: 1.5, lineStyle: { color: '#F43F5E', type: 'dashed' } },
-          { xAxis: -1.5, lineStyle: { color: '#10B981', type: 'dashed' } },
+          { xAxis: 1.5, lineStyle: { color: T.neg, type: 'dashed' } },
+          { xAxis: -1.5, lineStyle: { color: T.pos, type: 'dashed' } },
         ],
       },
     }],
@@ -691,6 +847,7 @@ function renderCombinedView() {
 }
 
 function renderCohortsView() {
+  const T = getThemePalette();
   const ts = DATA.timeseries;
   const [sIdx, eIdx] = getSliceIndices(ts.dates, state.lookback);
   const dates = ts.dates.slice(sIdx, eIdx);
@@ -698,12 +855,12 @@ function renderCohortsView() {
   const chart = getChart('chartDisaggLines');
   chart.setOption({
     backgroundColor: 'transparent',
-    tooltip: { trigger: 'axis', backgroundColor: '#0F1422', borderColor: '#334066', textStyle: { color: '#EEF2FF', fontSize: 11.5, fontFamily: 'JetBrains Mono' } },
-    legend: { top: 0, textStyle: { color: '#CBD5E1', fontSize: 11.5 } },
+    tooltip: { trigger: 'axis', backgroundColor: T.tooltipBg, borderColor: T.tooltipBorder, textStyle: { color: T.tooltipText, fontSize: 11.5, fontFamily: 'JetBrains Mono' } },
+    legend: { top: 0, textStyle: { color: T.legendText, fontSize: 11.5 } },
     grid: { left: 48, right: 20, top: 38, bottom: 52 },
-    xAxis: { type: 'category', data: dates, axisLine: { lineStyle: { color: '#222C45' } }, axisLabel: { color: '#8E9BB8', fontSize: 11 } },
-    yAxis: { type: 'value', min: -3.2, max: 3.2, axisLabel: { color: '#8E9BB8', formatter: v => `${v > 0 ? '+' : ''}${v}σ`, fontFamily: 'JetBrains Mono', fontSize: 11 }, splitLine: { lineStyle: { color: 'rgba(34,44,69,0.55)' } } },
-    dataZoom: [{ type: 'inside' }, { type: 'slider', height: 20, bottom: 6, borderColor: '#222C45', backgroundColor: '#0D111E', fillerColor: 'rgba(139,92,246,0.2)', textStyle: { color: '#8E9BB8' } }],
+    xAxis: { type: 'category', data: dates, axisLine: { lineStyle: { color: T.axisLine } }, axisLabel: { color: T.axisLabel, fontSize: 11 } },
+    yAxis: { type: 'value', min: -3.2, max: 3.2, axisLabel: { color: T.axisLabel, formatter: v => `${v > 0 ? '+' : ''}${v}σ`, fontFamily: 'JetBrains Mono', fontSize: 11 }, splitLine: { lineStyle: { color: T.splitLine } } },
+    dataZoom: [{ type: 'inside' }, { type: 'slider', height: 20, bottom: 6, borderColor: T.zoomBorder, backgroundColor: T.zoomBg, fillerColor: T.zoomFiller, textStyle: { color: T.axisLabel } }],
     series: DATA.cohorts.map(c => ({
       name: c.short_name,
       type: 'line',
@@ -718,12 +875,12 @@ function renderCohortsView() {
     <div class="cohort-card">
       <div class="cohort-top">
         <div>
-          <div style="font-weight:700;color:#FFF;font-size:13px"><span class="cohort-dot" style="background:${c.color}"></span>${c.name}</div>
+          <div style="font-weight:700;color:var(--text-strong);font-size:13px"><span class="cohort-dot" style="background:${c.color}"></span>${c.name}</div>
           <div style="font-size:11px;color:var(--muted);margin-top:2px">${c.investor_category} · ${c.investor_type} · Wt ${c.weight_pct}%</div>
         </div>
         <div style="font-family:var(--mono);font-size:17px;font-weight:700;color:${zColor(c[state.zmode])}">${fmtSigned(c[state.zmode], 2, 'σ')}</div>
       </div>
-      <div style="font-size:11.5px;color:#CBD5E1">${c.description}</div>
+      <div style="font-size:11.5px;color:var(--text-secondary)">${c.description}</div>
       <div>
         <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-bottom:4px;font-family:var(--mono)">
           <span>Percentile: ${c.percentile}th</span>
@@ -736,15 +893,16 @@ function renderCohortsView() {
 }
 
 function renderSystematicView() {
+  const T = getThemePalette();
   const sc = DATA.systematic_scenarios;
   const scChart = getChart('chartSysScenarios');
   scChart.setOption({
     backgroundColor: 'transparent',
-    tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, backgroundColor: '#0F1422', borderColor: '#334066', textStyle: { color: '#EEF2FF', fontFamily: 'JetBrains Mono', fontSize: 11.5 } },
-    legend: { top: 0, textStyle: { color: '#CBD5E1', fontSize: 11.5 } },
+    tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, backgroundColor: T.tooltipBg, borderColor: T.tooltipBorder, textStyle: { color: T.tooltipText, fontFamily: 'JetBrains Mono', fontSize: 11.5 } },
+    legend: { top: 0, textStyle: { color: T.legendText, fontSize: 11.5 } },
     grid: { left: 48, right: 20, top: 34, bottom: 28 },
-    xAxis: { type: 'category', data: sc.map(s => s.scenario), axisLine: { lineStyle: { color: '#222C45' } }, axisLabel: { color: '#CBD5E1', fontSize: 11 } },
-    yAxis: { type: 'value', axisLabel: { color: '#8E9BB8', formatter: v => `$${v}B`, fontFamily: 'JetBrains Mono', fontSize: 11 }, splitLine: { lineStyle: { color: 'rgba(34,44,69,0.55)' } } },
+    xAxis: { type: 'category', data: sc.map(s => s.scenario), axisLine: { lineStyle: { color: T.axisLine } }, axisLabel: { color: T.axisLabelStrong, fontSize: 11 } },
+    yAxis: { type: 'value', axisLabel: { color: T.axisLabel, formatter: v => `$${v}B`, fontFamily: 'JetBrains Mono', fontSize: 11 }, splitLine: { lineStyle: { color: T.splitLine } } },
     series: [
       { name: 'CTA Flow ($B)', type: 'bar', stack: 'tot', data: sc.map(s => s.cta_flow_usd_bn), itemStyle: { color: '#8B5CF6' } },
       { name: 'Vol-Control Flow ($B)', type: 'bar', stack: 'tot', data: sc.map(s => s.vc_flow_usd_bn), itemStyle: { color: '#06B6D4' } },
@@ -773,15 +931,15 @@ function renderSystematicView() {
   const allocChart = getChart('chartSysAlloc');
   allocChart.setOption({
     backgroundColor: 'transparent',
-    tooltip: { trigger: 'axis', backgroundColor: '#0F1422', borderColor: '#334066', textStyle: { color: '#EEF2FF', fontFamily: 'JetBrains Mono', fontSize: 11.5 } },
-    legend: { top: 0, textStyle: { color: '#CBD5E1', fontSize: 11.5 } },
+    tooltip: { trigger: 'axis', backgroundColor: T.tooltipBg, borderColor: T.tooltipBorder, textStyle: { color: T.tooltipText, fontFamily: 'JetBrains Mono', fontSize: 11.5 } },
+    legend: { top: 0, textStyle: { color: T.legendText, fontSize: 11.5 } },
     grid: { left: 52, right: 20, top: 34, bottom: 28 },
-    xAxis: { type: 'category', data: ts.dates.slice(sIdx, eIdx), axisLine: { lineStyle: { color: '#222C45' } }, axisLabel: { color: '#8E9BB8', fontSize: 11 } },
-    yAxis: { type: 'value', axisLabel: { color: '#8E9BB8', formatter: v => `${v}%`, fontFamily: 'JetBrains Mono', fontSize: 11 }, splitLine: { lineStyle: { color: 'rgba(34,44,69,0.55)' } } },
+    xAxis: { type: 'category', data: ts.dates.slice(sIdx, eIdx), axisLine: { lineStyle: { color: T.axisLine } }, axisLabel: { color: T.axisLabel, fontSize: 11 } },
+    yAxis: { type: 'value', axisLabel: { color: T.axisLabel, formatter: v => `${v}%`, fontFamily: 'JetBrains Mono', fontSize: 11 }, splitLine: { lineStyle: { color: T.splitLine } } },
     series: [
       { name: 'CTA US Equity (% AUM)', type: 'line', showSymbol: false, lineStyle: { width: 2, color: '#8B5CF6' }, data: ts.systematic_alloc.cta_pct_aum.slice(sIdx, eIdx) },
       { name: '10% Vol-Control (% AUM)', type: 'line', showSymbol: false, lineStyle: { width: 2, color: '#06B6D4' }, data: ts.systematic_alloc.vol_ctrl_pct.slice(sIdx, eIdx) },
-      { name: 'Risk Parity Equity (% AUM)', type: 'line', showSymbol: false, lineStyle: { width: 1.6, color: '#10B981', type: 'dashed' }, data: ts.systematic_alloc.risk_parity_pct.slice(sIdx, eIdx) },
+      { name: 'Risk Parity Equity (% AUM)', type: 'line', showSymbol: false, lineStyle: { width: 1.6, color: T.pos, type: 'dashed' }, data: ts.systematic_alloc.risk_parity_pct.slice(sIdx, eIdx) },
     ],
   }, true);
 
@@ -790,23 +948,24 @@ function renderSystematicView() {
   const cfChart = getChart('chartCftcFlows');
   cfChart.setOption({
     backgroundColor: 'transparent',
-    tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, backgroundColor: '#0F1422', borderColor: '#334066', textStyle: { color: '#EEF2FF', fontFamily: 'JetBrains Mono', fontSize: 11.5 } },
-    legend: { top: 0, textStyle: { color: '#CBD5E1', fontSize: 11.5 } },
+    tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, backgroundColor: T.tooltipBg, borderColor: T.tooltipBorder, textStyle: { color: T.tooltipText, fontFamily: 'JetBrains Mono', fontSize: 11.5 } },
+    legend: { top: 0, textStyle: { color: T.legendText, fontSize: 11.5 } },
     grid: { left: 48, right: 20, top: 34, bottom: 28 },
-    xAxis: { type: 'category', data: cf.map(r => r.date), axisLine: { lineStyle: { color: '#222C45' } }, axisLabel: { color: '#8E9BB8', fontSize: 10.5 } },
-    yAxis: { type: 'value', axisLabel: { color: '#8E9BB8', formatter: v => `${v}%`, fontFamily: 'JetBrains Mono', fontSize: 11 }, splitLine: { lineStyle: { color: 'rgba(34,44,69,0.55)' } } },
+    xAxis: { type: 'category', data: cf.map(r => r.date), axisLine: { lineStyle: { color: T.axisLine } }, axisLabel: { color: T.axisLabel, fontSize: 10.5 } },
+    yAxis: { type: 'value', axisLabel: { color: T.axisLabel, formatter: v => `${v}%`, fontFamily: 'JetBrains Mono', fontSize: 11 }, splitLine: { lineStyle: { color: T.splitLine } } },
     series: [
       { name: 'New Long', type: 'bar', stack: 'flow', data: cf.map(r => r.new_long), itemStyle: { color: '#10B981' } },
       { name: 'Closed Short', type: 'bar', stack: 'flow', data: cf.map(r => r.closed_short), itemStyle: { color: '#38BDF8' } },
       { name: 'Closed Long', type: 'bar', stack: 'flow', data: cf.map(r => r.closed_long), itemStyle: { color: '#F59E0B' } },
       { name: 'New Short', type: 'bar', stack: 'flow', data: cf.map(r => r.new_short), itemStyle: { color: '#F43F5E' } },
-      { name: 'Net Flow (% OI)', type: 'line', showSymbol: false, lineStyle: { width: 2, color: '#FFFFFF' }, data: cf.map(r => r.net_flow) },
+      { name: 'Net Flow (% OI)', type: 'line', showSymbol: false, lineStyle: { width: 2, color: T.netFlowLine }, itemStyle: { color: T.netFlowLine }, data: cf.map(r => r.net_flow) },
     ],
   }, true);
 }
 
 function buildSparklineSvg(vals, color) {
   if (!vals || vals.length < 2) return '';
+  const T = getThemePalette();
   const w = 200, h = 34;
   const min = Math.min(-2, ...vals), max = Math.max(2, ...vals);
   const rng = (max - min) || 1;
@@ -817,7 +976,7 @@ function buildSparklineSvg(vals, color) {
   }).join(' ');
   const y0 = h - ((0 - min) / rng) * (h - 6) - 3;
   return `<svg class="spark-svg" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none">
-    <line x1="0" y1="${y0.toFixed(1)}" x2="${w}" y2="${y0.toFixed(1)}" stroke="#334066" stroke-dasharray="3,3" stroke-width="1"/>
+    <line x1="0" y1="${y0.toFixed(1)}" x2="${w}" y2="${y0.toFixed(1)}" stroke="${T.sparkZero}" stroke-dasharray="3,3" stroke-width="1"/>
     <polyline fill="none" stroke="${color}" stroke-width="1.8" points="${pts}"/>
   </svg>`;
 }
@@ -838,7 +997,7 @@ function renderSectorsView() {
         <div class="dotplot-group-title">${g}</div>
         ${sub.map(r => `
           <div class="dotplot-row">
-            <div><strong style="color:#FFF">${r.name}</strong> <span style="color:var(--dim);font-family:var(--mono);font-size:11px">${r.ticker}</span></div>
+            <div><strong style="color:var(--text-strong)">${r.name}</strong> <span style="color:var(--dim);font-family:var(--mono);font-size:11px">${r.ticker}</span></div>
             <div class="dotplot-track">
               <div class="dotplot-mid"></div>
               <div class="dotplot-dot" style="left:${r.percentile}%;background:${zColor(r.z_score)}" title="${r.name}: ${r.percentile}th pct (${fmtSigned(r.z_score, 2, 'σ')})"></div>
@@ -853,7 +1012,7 @@ function renderSectorsView() {
   document.getElementById('sectorCardGrid').innerHTML = rows.map(r => `
     <div class="sector-card">
       <div style="display:flex;justify-content:space-between;align-items:baseline">
-        <div><strong style="color:#FFF">${r.ticker}</strong> <span style="color:var(--muted);font-size:11.5px">${r.name}</span></div>
+        <div><strong style="color:var(--text-strong)">${r.ticker}</strong> <span style="color:var(--muted);font-size:11.5px">${r.name}</span></div>
         <div style="font-family:var(--mono);font-weight:700;color:${zColor(r.z_score)}">${fmtSigned(r.z_score, 2, 'σ')}</div>
       </div>
       <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-top:4px;font-family:var(--mono)">
@@ -867,15 +1026,16 @@ function renderSectorsView() {
 }
 
 function renderBacktestView() {
+  const T = getThemePalette();
   const fr = DATA.forward_risk;
   const frChart = getChart('chartFwdRisk');
   frChart.setOption({
     backgroundColor: 'transparent',
-    tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, backgroundColor: '#0F1422', borderColor: '#334066', textStyle: { color: '#EEF2FF', fontFamily: 'JetBrains Mono', fontSize: 11.5 } },
-    legend: { top: 0, textStyle: { color: '#CBD5E1', fontSize: 11.5 } },
+    tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, backgroundColor: T.tooltipBg, borderColor: T.tooltipBorder, textStyle: { color: T.tooltipText, fontFamily: 'JetBrains Mono', fontSize: 11.5 } },
+    legend: { top: 0, textStyle: { color: T.legendText, fontSize: 11.5 } },
     grid: { left: 48, right: 20, top: 34, bottom: 44 },
-    xAxis: { type: 'category', data: fr.map(b => b.label.split(' (')[0]), axisLine: { lineStyle: { color: '#222C45' } }, axisLabel: { color: '#CBD5E1', fontSize: 10.5, interval: 0 } },
-    yAxis: { type: 'value', axisLabel: { color: '#8E9BB8', formatter: v => `${v}%`, fontFamily: 'JetBrains Mono', fontSize: 11 }, splitLine: { lineStyle: { color: 'rgba(34,44,69,0.55)' } } },
+    xAxis: { type: 'category', data: fr.map(b => b.label.split(' (')[0]), axisLine: { lineStyle: { color: T.axisLine } }, axisLabel: { color: T.axisLabelStrong, fontSize: 10.5, interval: 0 } },
+    yAxis: { type: 'value', axisLabel: { color: T.axisLabel, formatter: v => `${v}%`, fontFamily: 'JetBrains Mono', fontSize: 11 }, splitLine: { lineStyle: { color: T.splitLine } } },
     series: [
       { name: 'Median 3M Ret (%)', type: 'bar', data: fr.map(b => b.median_3m_pct), itemStyle: { color: '#8B5CF6' } },
       { name: '10th Pct Left-Tail 3M (%)', type: 'bar', data: fr.map(b => b.p10_3m_pct), itemStyle: { color: '#F43F5E' } },
@@ -905,29 +1065,29 @@ function renderBacktestView() {
   const btChart = getChart('chartBacktest');
   btChart.setOption({
     backgroundColor: 'transparent',
-    tooltip: { trigger: 'axis', backgroundColor: '#0F1422', borderColor: '#334066', textStyle: { color: '#EEF2FF', fontFamily: 'JetBrains Mono', fontSize: 11.5 } },
-    legend: { top: 0, textStyle: { color: '#CBD5E1', fontSize: 11.5 } },
+    tooltip: { trigger: 'axis', backgroundColor: T.tooltipBg, borderColor: T.tooltipBorder, textStyle: { color: T.tooltipText, fontFamily: 'JetBrains Mono', fontSize: 11.5 } },
+    legend: { top: 0, textStyle: { color: T.legendText, fontSize: 11.5 } },
     grid: [
       { left: 56, right: 24, top: 36, height: '54%' },
       { left: 56, right: 24, top: '70%', height: '18%' },
     ],
     xAxis: [
-      { type: 'category', data: bt.dates, gridIndex: 0, axisLine: { lineStyle: { color: '#222C45' } }, axisLabel: { show: false } },
-      { type: 'category', data: bt.dates, gridIndex: 1, axisLine: { lineStyle: { color: '#222C45' } }, axisLabel: { color: '#8E9BB8', fontSize: 10.5 } },
+      { type: 'category', data: bt.dates, gridIndex: 0, axisLine: { lineStyle: { color: T.axisLine } }, axisLabel: { show: false } },
+      { type: 'category', data: bt.dates, gridIndex: 1, axisLine: { lineStyle: { color: T.axisLine } }, axisLabel: { color: T.axisLabel, fontSize: 10.5 } },
     ],
     yAxis: [
-      { type: 'log', gridIndex: 0, axisLabel: { color: '#8E9BB8', fontFamily: 'JetBrains Mono', fontSize: 10.5 }, splitLine: { lineStyle: { color: 'rgba(34,44,69,0.55)' } } },
-      { type: 'value', gridIndex: 1, max: 0, axisLabel: { color: '#8E9BB8', formatter: v => `${v}%`, fontFamily: 'JetBrains Mono', fontSize: 10 }, splitLine: { lineStyle: { color: 'rgba(34,44,69,0.45)' } } },
+      { type: 'log', gridIndex: 0, axisLabel: { color: T.axisLabel, fontFamily: 'JetBrains Mono', fontSize: 10.5 }, splitLine: { lineStyle: { color: T.splitLine } } },
+      { type: 'value', gridIndex: 1, max: 0, axisLabel: { color: T.axisLabel, formatter: v => `${v}%`, fontFamily: 'JetBrains Mono', fontSize: 10 }, splitLine: { lineStyle: { color: T.splitLineSoft } } },
     ],
     series: [
       {
         name: 'Tactical PIT Overlay (Net 5bps)', type: 'line', xAxisIndex: 0, yAxisIndex: 0, showSymbol: false,
         lineStyle: { width: 2.2, color: '#8B5CF6' }, data: bt.strat_equity,
-        markLine: { silent: true, symbol: 'none', lineStyle: { color: '#F59E0B', type: 'dashed' }, label: { formatter: `70/30 OOS Split (${bt.split_date})`, color: '#F59E0B', fontSize: 10 }, data: [{ xAxis: bt.split_date }] },
+        markLine: { silent: true, symbol: 'none', lineStyle: { color: T.amber, type: 'dashed' }, label: { formatter: `70/30 OOS Split (${bt.split_date})`, color: T.amber, fontSize: 10 }, data: [{ xAxis: bt.split_date }] },
       },
-      { name: 'SPY Buy & Hold (100%)', type: 'line', xAxisIndex: 0, yAxisIndex: 0, showSymbol: false, lineStyle: { width: 1.6, color: '#94A3B8' }, data: bt.bench_equity },
-      { name: 'Tactical Drawdown (%)', type: 'line', xAxisIndex: 1, yAxisIndex: 1, showSymbol: false, lineStyle: { width: 1.4, color: '#8B5CF6' }, areaStyle: { color: 'rgba(139,92,246,0.22)' }, data: bt.strat_dd_pct },
-      { name: 'SPY Drawdown (%)', type: 'line', xAxisIndex: 1, yAxisIndex: 1, showSymbol: false, lineStyle: { width: 1.2, color: '#F43F5E' }, data: bt.bench_dd_pct },
+      { name: 'SPY Buy & Hold (100%)', type: 'line', xAxisIndex: 0, yAxisIndex: 0, showSymbol: false, lineStyle: { width: 1.6, color: T.benchLine }, data: bt.bench_equity },
+      { name: 'Tactical Drawdown (%)', type: 'line', xAxisIndex: 1, yAxisIndex: 1, showSymbol: false, lineStyle: { width: 1.4, color: '#8B5CF6' }, areaStyle: { color: T.light ? 'rgba(124,58,237,0.16)' : 'rgba(139,92,246,0.22)' }, data: bt.strat_dd_pct },
+      { name: 'SPY Drawdown (%)', type: 'line', xAxisIndex: 1, yAxisIndex: 1, showSymbol: false, lineStyle: { width: 1.2, color: T.neg }, data: bt.bench_dd_pct },
     ],
   }, true);
 
@@ -1078,7 +1238,12 @@ document.querySelectorAll('#sectorFilterBar [data-sfilter]').forEach(btn => {
   });
 });
 
+document.getElementById('themeToggleBtn').addEventListener('click', () => {
+  applyTheme(state.theme === 'light' ? 'dark' : 'light');
+});
+
 window.addEventListener('resize', () => Object.values(state.charts).forEach(c => c && c.resize()));
+syncThemeToggle();
 renderActiveView();
 </script>
 </body>
