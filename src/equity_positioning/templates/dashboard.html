@@ -344,6 +344,7 @@
         <button class="pill-btn" data-zmode="z_5y">5Y Rolling</button>
         <button class="pill-btn" data-zmode="z_2y">2Y Rolling</button>
         <button class="pill-btn active" id="toggleSpxBtn">SPX Overlay</button>
+        <button class="pill-btn active" id="toggleMarkersBtn">Signal Markers</button>
       </div>
     </section>
 
@@ -353,7 +354,7 @@
         <div class="card-head">
           <div>
             <div class="card-title">US Equity Combined Positioning Score (σ)</div>
-            <div class="card-sub">Contrarian Positioning Framework · Contrarian Buy Trigger ≤ −1.50σ · Buy Watch ≤ −1.25σ · Crowded Trim ≥ +1.50σ</div>
+            <div class="card-sub">Contrarian Positioning Framework · ▲ Contrarian Buy Trigger ≤ −1.50σ · ▼ Crowded Trim ≥ +1.50σ</div>
           </div>
         </div>
         <div class="chart-box" id="chartCombined"></div>
@@ -380,6 +381,23 @@
           <div style="overflow-x:auto;">
             <table class="data-table" id="tblCohortSummary"></table>
           </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <div class="card-title">Contrarian Signal Trigger History (≤ −1.50σ Buy &amp; ≥ +1.50σ Trim)</div>
+            <div class="card-sub" id="signalHistorySub">Debounced fresh regime entries on active Z-score window</div>
+          </div>
+          <div class="ctrl-group" id="signalFilterBar">
+            <button class="pill-btn active" data-sigfilter="ALL">All Signals</button>
+            <button class="pill-btn" data-sigfilter="BUY">▲ Buy Triggers (≤ −1.5σ)</button>
+            <button class="pill-btn" data-sigfilter="TRIM">▼ Crowded Trims (≥ +1.5σ)</button>
+          </div>
+        </div>
+        <div style="overflow-x:auto;max-height:360px;overflow-y:auto;">
+          <table class="data-table" id="tblSignalHistory"></table>
         </div>
       </div>
     </section>
@@ -564,6 +582,8 @@ const state = {
   lookback: '756', // 3Y default
   zmode: 'z_all',  // z_all | z_pit | z_5y | z_2y
   showSpx: true,
+  showMarkers: true,
+  signalFilter: 'ALL',
   sectorFilter: 'ALL',
   theme: document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark',
   charts: {},
@@ -779,6 +799,109 @@ function renderHeaderAndKpis() {
   }
 }
 
+function computeSignalTriggers(zMode) {
+  const ts = DATA.timeseries;
+  const dates = ts.dates || [];
+  const zAll = (ts.combined && ts.combined[zMode]) || [];
+  const spx = ts.spx || [];
+  const n = dates.length;
+  const events = [];
+  let lastBuyIdx = -999, buyArmed = true;
+  let lastTrimIdx = -999, trimArmed = true;
+
+  for (let i = 0; i < n; i++) {
+    const v = zAll[i];
+    if (v == null || isNaN(v)) continue;
+    if (v > -0.75) buyArmed = true;
+    if (v < 0.75) trimArmed = true;
+
+    if (v <= -1.50 && (buyArmed || (i - lastBuyIdx >= 20 && (i === 0 || zAll[i - 1] > -1.50)))) {
+      const px0 = spx[i];
+      const ret1m = (i + 21 < n && px0) ? ((spx[i + 21] / px0 - 1) * 100) : null;
+      const ret3m = (i + 63 < n && px0) ? ((spx[i + 63] / px0 - 1) * 100) : null;
+      const retTd = (px0 && spx[n - 1]) ? ((spx[n - 1] / px0 - 1) * 100) : null;
+      events.push({ idx: i, date: dates[i], type: 'BUY', z: v, spx: px0, ret_1m: ret1m, ret_3m: ret3m, ret_td: retTd, days_since: n - 1 - i });
+      lastBuyIdx = i;
+      buyArmed = false;
+    }
+    if (v >= 1.50 && (trimArmed || (i - lastTrimIdx >= 20 && (i === 0 || zAll[i - 1] < 1.50)))) {
+      const px0 = spx[i];
+      const ret1m = (i + 21 < n && px0) ? ((spx[i + 21] / px0 - 1) * 100) : null;
+      const ret3m = (i + 63 < n && px0) ? ((spx[i + 63] / px0 - 1) * 100) : null;
+      const retTd = (px0 && spx[n - 1]) ? ((spx[n - 1] / px0 - 1) * 100) : null;
+      events.push({ idx: i, date: dates[i], type: 'TRIM', z: v, spx: px0, ret_1m: ret1m, ret_3m: ret3m, ret_td: retTd, days_since: n - 1 - i });
+      lastTrimIdx = i;
+      trimArmed = false;
+    }
+  }
+  return events;
+}
+
+function renderSignalHistoryTable(events) {
+  const allEvents = events || computeSignalTriggers(state.zmode);
+  const buys = allEvents.filter(e => e.type === 'BUY');
+  const trims = allEvents.filter(e => e.type === 'TRIM');
+  const buy3m = buys.map(e => e.ret_3m).filter(v => v != null);
+  const buyAvg3m = buy3m.length ? (buy3m.reduce((a, b) => a + b, 0) / buy3m.length) : null;
+  const buyHit3m = buy3m.length ? (buy3m.filter(v => v > 0).length / buy3m.length * 100) : null;
+
+  const subEl = document.getElementById('signalHistorySub');
+  if (subEl) {
+    const buyStat = buyAvg3m != null ? ` (Avg 3M ${fmtSigned(buyAvg3m, 1, '%')} · ${fmtNum(buyHit3m, 0, '%')} Hit)` : '';
+    subEl.textContent = `${buys.length} Contrarian Buy Triggers${buyStat} · ${trims.length} Crowded Trim Triggers · Fresh debounced entries`;
+  }
+
+  let rows = [...allEvents].reverse();
+  if (state.signalFilter === 'BUY' || state.signalFilter === 'TRIM') {
+    rows = rows.filter(e => e.type === state.signalFilter);
+  }
+
+  const tbl = document.getElementById('tblSignalHistory');
+  if (!tbl) return;
+  tbl.innerHTML = rows.length ? `
+    <thead>
+      <tr>
+        <th>Trigger Date</th>
+        <th>Contrarian Signal</th>
+        <th class="num">Z-Score</th>
+        <th class="num">SPX Entry</th>
+        <th class="num">1M Fwd SPX</th>
+        <th class="num">3M Fwd SPX</th>
+        <th class="num">Outcome / Status</th>
+      </tr>
+    </thead>
+    <tbody>
+      ${rows.map(e => {
+        const isBuy = e.type === 'BUY';
+        const badge = isBuy
+          ? '<span class="badge crowded-short">▲ BUY TRIGGER (≤ −1.5σ)</span>'
+          : '<span class="badge crowded-long">▼ CROWDED TRIM (≥ +1.5σ)</span>';
+        const r1Cell = e.ret_1m != null
+          ? `<td class="num ${e.ret_1m >= 0 ? 'pos' : 'neg'}">${fmtSigned(e.ret_1m, 1, '%')}</td>`
+          : `<td class="num" style="color:var(--muted)">In progress</td>`;
+        const r3Cell = e.ret_3m != null
+          ? `<td class="num ${e.ret_3m >= 0 ? 'pos' : 'neg'}" style="font-weight:700">${fmtSigned(e.ret_3m, 1, '%')}</td>`
+          : `<td class="num" style="color:var(--muted)">In progress</td>`;
+        const statusCell = e.ret_3m == null
+          ? `<td class="num ${(e.ret_td || 0) >= 0 ? 'pos' : 'neg'}">Active (${e.days_since}d · ${fmtSigned(e.ret_td, 1, '%')})</td>`
+          : (isBuy
+              ? `<td class="num ${e.ret_3m > 0 ? 'pos' : 'neg'}">${e.ret_3m > 0 ? 'Positive 3M' : 'Negative 3M'}</td>`
+              : `<td class="num ${(e.ret_1m != null && e.ret_1m < 0) ? 'pos' : ''}"${(e.ret_1m != null && e.ret_1m < 0) ? '' : ' style="color:var(--muted)"'}>${(e.ret_1m != null && e.ret_1m < 0) ? '1M Pullback' : 'Continued Up'}</td>`);
+        return `
+          <tr>
+            <td style="font-family:var(--mono);font-weight:600">${e.date}</td>
+            <td>${badge}</td>
+            <td class="num" style="color:${zColor(e.z)};font-weight:700">${fmtSigned(e.z, 2, 'σ')}</td>
+            <td class="num">${fmtNum(e.spx, 1)}</td>
+            ${r1Cell}
+            ${r3Cell}
+            ${statusCell}
+          </tr>`;
+      }).join('')}
+    </tbody>
+  ` : '<tbody><tr><td style="color:var(--muted)">No signal triggers match the selected filter on this Z-score window.</td></tr></tbody>';
+}
+
 function renderCombinedView() {
   const T = getThemePalette();
   const ts = DATA.timeseries;
@@ -786,6 +909,10 @@ function renderCombinedView() {
   const dates = ts.dates.slice(sIdx, eIdx);
   const zArr = ts.combined[state.zmode].slice(sIdx, eIdx);
   const spxArr = ts.spx.slice(sIdx, eIdx);
+
+  const signalEvents = computeSignalTriggers(state.zmode);
+  const signalByDate = {};
+  signalEvents.forEach(ev => { signalByDate[ev.date] = ev; });
 
   const chart = getChart('chartCombined');
   const series = [
@@ -834,6 +961,35 @@ function renderCombinedView() {
       lineStyle: { width: 1.5, color: T.spxLine },
     });
   }
+  if (state.showMarkers) {
+    const buyPts = signalEvents
+      .filter(ev => ev.type === 'BUY' && ev.idx >= sIdx && ev.idx < eIdx)
+      .map(ev => [ev.date, ev.z]);
+    const trimPts = signalEvents
+      .filter(ev => ev.type === 'TRIM' && ev.idx >= sIdx && ev.idx < eIdx)
+      .map(ev => [ev.date, ev.z]);
+    series.push({
+      name: 'Contrarian Buy Trigger (≤ −1.5σ)',
+      type: 'scatter',
+      yAxisIndex: 0,
+      data: buyPts,
+      symbol: 'triangle',
+      symbolSize: 12,
+      z: 6,
+      itemStyle: { color: T.pos, borderColor: T.tooltipBg, borderWidth: 1.5 },
+    });
+    series.push({
+      name: 'Crowded Trim Trigger (≥ +1.5σ)',
+      type: 'scatter',
+      yAxisIndex: 0,
+      data: trimPts,
+      symbol: 'triangle',
+      symbolRotate: 180,
+      symbolSize: 11,
+      z: 6,
+      itemStyle: { color: T.neg, borderColor: T.tooltipBg, borderWidth: 1.5 },
+    });
+  }
 
   chart.setOption({
     backgroundColor: 'transparent',
@@ -850,7 +1006,13 @@ function renderCombinedView() {
         const z = ts.combined[state.zmode][absIdx];
         const spx = ts.spx[absIdx];
         const vix = ts.vix[absIdx];
+        const ev = signalByDate[dt];
         let html = `<div style="font-weight:700;margin-bottom:5px;color:${T.accentViolet}">${dt}</div>`;
+        if (ev) {
+          const evClr = ev.type === 'BUY' ? T.pos : T.neg;
+          const evLbl = ev.type === 'BUY' ? '▲ CONTRARIAN BUY TRIGGER (≤ −1.50σ)' : '▼ CROWDED TRIM TRIGGER (≥ +1.50σ)';
+          html += `<div style="font-weight:700;color:${evClr};margin-bottom:4px">${evLbl}</div>`;
+        }
         html += `<div>Combined: <strong style="color:${zColor(z)}">${fmtSigned(z, 2, 'σ')}</strong> · SPX: <strong>${fmtNum(spx, 1)}</strong> · VIX: ${fmtNum(vix, 1)}</div>`;
         html += `<div style="margin-top:5px;padding-top:5px;border-top:1px solid ${T.tooltipDivider};font-size:11px;color:${T.tooltipSub}">`;
         DATA.cohorts.forEach(c => {
@@ -918,6 +1080,8 @@ function renderCombinedView() {
       `).join('')}
     </tbody>
   `;
+
+  renderSignalHistoryTable(signalEvents);
 }
 
 function renderCohortsView() {
@@ -1301,6 +1465,21 @@ document.getElementById('toggleSpxBtn').addEventListener('click', e => {
   state.showSpx = !state.showSpx;
   e.currentTarget.classList.toggle('active', state.showSpx);
   renderActiveView();
+});
+
+document.getElementById('toggleMarkersBtn').addEventListener('click', e => {
+  state.showMarkers = !state.showMarkers;
+  e.currentTarget.classList.toggle('active', state.showMarkers);
+  renderActiveView();
+});
+
+document.querySelectorAll('#signalFilterBar [data-sigfilter]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#signalFilterBar [data-sigfilter]').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    state.signalFilter = btn.dataset.sigfilter;
+    renderSignalHistoryTable();
+  });
 });
 
 document.querySelectorAll('#sectorFilterBar [data-sfilter]').forEach(btn => {
