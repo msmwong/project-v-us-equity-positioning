@@ -263,6 +263,17 @@
     background: var(--callout-bg); border: 1px solid var(--callout-border); border-radius: 10px;
     padding: 13px 15px; font-size: 12px; color: var(--callout-text);
   }
+  .signal-banner {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+    border-radius: 10px; padding: 11px 15px; margin-bottom: 16px; border: 1px solid var(--border);
+    background: var(--card); box-shadow: var(--card-shadow); font-size: 12.5px;
+  }
+  .signal-banner.buy { background: var(--badge-cs-bg); border-color: var(--badge-cs-border); color: var(--text-strong); }
+  .signal-banner.watch { background: var(--badge-am-bg); border-color: var(--badge-am-border); color: var(--text-strong); }
+  .signal-banner.trim { background: var(--badge-cl-bg); border-color: var(--badge-cl-border); color: var(--text-strong); }
+  .signal-banner.neutral { background: var(--card); border-color: var(--border); color: var(--text); }
+  .signal-banner-main { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .signal-banner-meta { font-family: var(--mono); font-size: 11.5px; color: var(--muted); }
 </style>
 </head>
 <body>
@@ -271,7 +282,7 @@
     <div class="brand">
       <div class="brand-kicker">Quantitative Macro</div>
       <div class="brand-title">US Equity Positioning</div>
-      <div class="brand-sub">Multi-Cohort Crowding Engine</div>
+      <div class="brand-sub">Contrarian Positioning Engine</div>
     </div>
 
     <div>
@@ -310,6 +321,9 @@
     <!-- Global KPI Strip -->
     <section class="kpi-grid" id="kpiStrip"></section>
 
+    <!-- Contrarian Signal Trigger Banner -->
+    <section class="signal-banner neutral" id="contrarianBanner"></section>
+
     <!-- Global Chart Controls (Lookback + Z-score Normalization) -->
     <section class="controls-bar" id="globalControls">
       <div class="ctrl-group">
@@ -339,7 +353,7 @@
         <div class="card-head">
           <div>
             <div class="card-title">US Equity Combined Positioning Score (σ)</div>
-            <div class="card-sub">Volume-weighted composite of 6 investor cohorts · Crowded Long ≥ +1.50σ · Amber ≥ +1.25σ · Crowded Short ≤ −1.50σ</div>
+            <div class="card-sub">Contrarian Positioning Framework · Contrarian Buy Trigger ≤ −1.50σ · Buy Watch ≤ −1.25σ · Crowded Trim ≥ +1.50σ</div>
           </div>
         </div>
         <div class="chart-box" id="chartCombined"></div>
@@ -704,6 +718,65 @@ function renderHeaderAndKpis() {
       <div class="kpi-sub">${snap.tactical_tier}</div>
     </div>
   `;
+
+  // Contrarian Signal Trigger Banner (reacts dynamically to active Z-score window)
+  const banner = document.getElementById('contrarianBanner');
+  if (banner) {
+    const buyBkt = (DATA.forward_risk || []).find(b => b.bucket_id === 'CROWDED_SHORT');
+    const trimBkt = (DATA.forward_risk || []).find(b => b.bucket_id === 'CROWDED_LONG');
+    const buyMeta = buyBkt && buyBkt.median_3m_pct != null
+      ? `Historical PIT ≤ −1.50σ: Med 3M ${fmtSigned(buyBkt.median_3m_pct, 2, '%')} · Hit ${fmtNum(buyBkt.hit_rate_3m_pct, 1, '%')}`
+      : 'Contrarian Buy Trigger: ≤ −1.50σ';
+    const trimMeta = trimBkt && trimBkt.p10_3m_pct != null
+      ? `Historical PIT ≥ +1.50σ: Med 3M ${fmtSigned(trimBkt.median_3m_pct, 2, '%')} · P10 Left-Tail ${fmtSigned(trimBkt.p10_3m_pct, 2, '%')}`
+      : 'Crowded Long Trim: ≥ +1.50σ';
+
+    if (zVal != null && zVal <= -1.50) {
+      banner.className = 'signal-banner buy';
+      banner.innerHTML = `
+        <div class="signal-banner-main">
+          <span class="badge crowded-short">BUY TRIGGER ACTIVE</span>
+          <span><strong>Contrarian Buy Signal Triggered</strong> — Combined Positioning is at <strong style="font-family:var(--mono)">${fmtSigned(zVal, 2, 'σ')}</strong> (≤ −1.50σ threshold).</span>
+        </div>
+        <div class="signal-banner-meta">${buyMeta}</div>`;
+    } else if (zVal != null && zVal <= -1.25) {
+      const dist = (zVal - (-1.50)).toFixed(2);
+      banner.className = 'signal-banner watch';
+      banner.innerHTML = `
+        <div class="signal-banner-main">
+          <span class="badge amber">CONTRARIAN BUY WATCH</span>
+          <span>Combined Positioning (<strong style="font-family:var(--mono)">${fmtSigned(zVal, 2, 'σ')}</strong>) is <strong style="font-family:var(--mono)">${dist}σ</strong> above the <strong>−1.50σ Contrarian Buy Trigger</strong>.</span>
+        </div>
+        <div class="signal-banner-meta">${buyMeta}</div>`;
+    } else if (zVal != null && zVal >= 1.50) {
+      banner.className = 'signal-banner trim';
+      banner.innerHTML = `
+        <div class="signal-banner-main">
+          <span class="badge crowded-long">CROWDED LONG · TRIM</span>
+          <span><strong>Contrarian Caution Zone</strong> — Combined Positioning is stretched at <strong style="font-family:var(--mono)">${fmtSigned(zVal, 2, 'σ')}</strong> (≥ +1.50σ).</span>
+        </div>
+        <div class="signal-banner-meta">${trimMeta}</div>`;
+    } else if (zVal != null && zVal >= 1.25) {
+      const distUp = (1.50 - zVal).toFixed(2);
+      banner.className = 'signal-banner watch';
+      banner.innerHTML = `
+        <div class="signal-banner-main">
+          <span class="badge amber">STRETCHED LONG WATCH</span>
+          <span>Combined Positioning (<strong style="font-family:var(--mono)">${fmtSigned(zVal, 2, 'σ')}</strong>) is <strong style="font-family:var(--mono)">${distUp}σ</strong> below the <strong>+1.50σ Crowded Trim Zone</strong>.</span>
+        </div>
+        <div class="signal-banner-meta">${trimMeta}</div>`;
+    } else {
+      const distBuy = zVal != null ? (zVal - (-1.50)).toFixed(2) : '--';
+      const distTrim = zVal != null ? (1.50 - zVal).toFixed(2) : '--';
+      banner.className = 'signal-banner neutral';
+      banner.innerHTML = `
+        <div class="signal-banner-main">
+          <span class="badge neutral">CONTRARIAN NEUTRAL</span>
+          <span><strong style="font-family:var(--mono)">${distBuy}σ</strong> above <strong>−1.50σ Contrarian Buy Trigger</strong> · <strong style="font-family:var(--mono)">${distTrim}σ</strong> below <strong>+1.50σ Crowded Trim</strong>.</span>
+        </div>
+        <div class="signal-banner-meta">${buyMeta}</div>`;
+    }
+  }
 }
 
 function renderCombinedView() {
@@ -735,10 +808,11 @@ function renderCombinedView() {
         symbol: 'none',
         label: { color: T.axisLabel, fontSize: 10, fontFamily: 'JetBrains Mono' },
         data: [
-          { yAxis: 1.5, lineStyle: { color: T.neg, type: 'dashed', width: 1.2 }, label: { formatter: '+1.5σ Crowded Long' } },
-          { yAxis: 1.25, lineStyle: { color: T.amber, type: 'dotted', width: 1 }, label: { formatter: '+1.25σ Amber' } },
+          { yAxis: 1.5, lineStyle: { color: T.neg, type: 'dashed', width: 1.2 }, label: { formatter: '+1.5σ Crowded Trim' } },
+          { yAxis: 1.25, lineStyle: { color: T.amber, type: 'dotted', width: 1 }, label: { formatter: '+1.25σ Stretched' } },
           { yAxis: 0, lineStyle: { color: T.zeroLine, type: 'solid', width: 1 }, label: { show: false } },
-          { yAxis: -1.5, lineStyle: { color: T.pos, type: 'dashed', width: 1.2 }, label: { formatter: '−1.5σ Crowded Short' } },
+          { yAxis: -1.25, lineStyle: { color: T.amber, type: 'dotted', width: 1 }, label: { formatter: '−1.25σ Buy Watch' } },
+          { yAxis: -1.5, lineStyle: { color: T.pos, type: 'dashed', width: 1.5 }, label: { color: T.pos, formatter: '−1.5σ Contrarian Buy Trigger' } },
         ],
       },
       markArea: {
@@ -1145,11 +1219,11 @@ function renderMethodologyView() {
       </table>
     </div>
     <div class="card" style="margin:0">
-      <div class="card-title" style="margin-bottom:8px">Crowding Threshold &amp; Construction Spec</div>
+      <div class="card-title" style="margin-bottom:8px">Contrarian Signal Thresholds &amp; Construction Spec</div>
       <table class="data-table">
         <tr><td>Combined Aggregation</td><td class="num">Volume-weighted capped (±3σ) → Unit-variance Z</td></tr>
-        <tr><td>Crowded Long / Amber Warning</td><td class="num neg">≥ +1.50σ / ≥ +1.25σ</td></tr>
-        <tr><td>Crowded Short / Amber Watch</td><td class="num pos">≤ −1.50σ / ≤ −1.25σ</td></tr>
+        <tr><td>Contrarian Buy Trigger / Buy Watch</td><td class="num pos">≤ −1.50σ / ≤ −1.25σ</td></tr>
+        <tr><td>Crowded Long Trim / Stretched Watch</td><td class="num neg">≥ +1.50σ / ≥ +1.25σ</td></tr>
         <tr><td>Backtest Friction &amp; Causality</td><td class="num">${DATA.meta.tx_cost_bps} bps one-way · Strict Expanding PIT</td></tr>
       </table>
     </div>

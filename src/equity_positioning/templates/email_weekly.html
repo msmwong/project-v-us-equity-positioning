@@ -45,6 +45,17 @@
                   </td>
                 </tr>
               </table>
+              <div style="margin-top:12px;padding:11px 14px;border-radius:8px;font-size:12px;background:{{ '#064E3B' if snap.combined_z_all <= -1.5 else ('#2B2314' if snap.combined_z_all <= -1.25 else ('#3B1624' if snap.combined_z_all >= 1.5 else '#181E30')) }};border:1px solid {{ '#10B981' if snap.combined_z_all <= -1.5 else ('#F59E0B' if snap.combined_z_all <= -1.25 else ('#F43F5E' if snap.combined_z_all >= 1.5 else '#2B3554')) }};color:#F3F4F6;">
+                {% if snap.combined_z_all <= -1.5 %}
+                  <strong style="color:#34D399;">CONTRARIAN BUY SIGNAL ACTIVE (≤ −1.50σ):</strong> Combined positioning is washed out at {{ "%+.2f"|format(snap.combined_z_all) }}σ ({{ snap.percentile_all }}th pct) — historically a high-conviction contrarian entry zone.
+                {% elif snap.combined_z_all <= -1.25 %}
+                  <strong style="color:#FCD34D;">CONTRARIAN BUY WATCH:</strong> Combined positioning ({{ "%+.2f"|format(snap.combined_z_all) }}σ) is <strong>{{ "%.2f"|format(snap.combined_z_all - (-1.50)) }}σ</strong> above the <strong>−1.50σ Contrarian Buy Trigger</strong>.
+                {% elif snap.combined_z_all >= 1.5 %}
+                  <strong style="color:#FDA4AF;">CROWDED LONG — CONTRARIAN TRIM ZONE (≥ +1.50σ):</strong> Combined positioning is stretched at {{ "%+.2f"|format(snap.combined_z_all) }}σ — elevated left-tail pullback risk.
+                {% else %}
+                  <strong style="color:#C4B5FD;">CONTRARIAN STATUS — NEUTRAL:</strong> {{ "%.2f"|format(snap.combined_z_all - (-1.50)) }}σ above the −1.50σ Contrarian Buy Trigger · {{ "%.2f"|format(1.50 - snap.combined_z_all) }}σ below the +1.50σ Crowded Trim zone.
+                {% endif %}
+              </div>
             </td>
           </tr>
 

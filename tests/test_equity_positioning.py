@@ -231,6 +231,19 @@ def test_systematic_scenario_forecasts_and_payload(tmp_path):
     assert alert_email.should_send is True
     assert "[US Equity Positioning ALERT]" in alert_email.subject
 
+    # Verify Contrarian Buy Signal Trigger when crossing <= -1.50σ
+    prev_neutral = {"regime_all": "AMBER_SHORT", "tactical_weight_pct": 100}
+    payload["snapshot"]["regime_all"] = "CROWDED_SHORT"
+    payload["snapshot"]["combined_z_all"] = -1.62
+    payload["snapshot"]["status_label_all"] = "Contrarian Buy Signal (≤ −1.5σ)"
+    buy_triggers = detect_crowding_triggers(payload, prev_state=prev_neutral)
+    assert buy_triggers[0]["kind"] == "CONTRARIAN_BUY_TRIGGER"
+    assert buy_triggers[0]["severity"] == "BUY"
+    buy_email = render_alert_email(payload, prev_state=prev_neutral)
+    assert buy_email.should_send is True
+    assert "CONTRARIAN BUY SIGNAL TRIGGERED" in buy_email.subject
+    assert "CONTRARIAN BUY SIGNAL" in buy_email.html
+
 
 def test_smtp_defaults_with_empty_env_vars(monkeypatch):
     """Ensure unset GitHub secrets (passed as empty strings) default cleanly to smtp.gmail.com:465."""

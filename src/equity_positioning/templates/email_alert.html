@@ -9,10 +9,10 @@
   <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#0B0E17;padding:24px 12px;">
     <tr>
       <td align="center">
-        <table role="presentation" width="660" cellspacing="0" cellpadding="0" style="max-width:660px;background:#131826;border:1px solid #3B1D38;border-radius:12px;overflow:hidden;">
+        <table role="presentation" width="660" cellspacing="0" cellpadding="0" style="max-width:660px;background:#131826;border:1px solid {{ '#065F46' if is_buy_signal else '#3B1D38' }};border-radius:12px;overflow:hidden;">
           <tr>
-            <td style="background:linear-gradient(135deg,#3A1530 0%,#131826 100%);padding:22px 28px;border-bottom:1px solid #4A2142;">
-              <div style="font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#F472B6;font-weight:700;">US EQUITY POSITIONING · CROWDING ALERT</div>
+            <td style="background:{{ 'linear-gradient(135deg,#064E3B 0%,#131826 100%)' if is_buy_signal else 'linear-gradient(135deg,#3A1530 0%,#131826 100%)' }};padding:22px 28px;border-bottom:1px solid {{ '#065F46' if is_buy_signal else '#4A2142' }};">
+              <div style="font-size:11px;letter-spacing:2px;text-transform:uppercase;color:{{ '#34D399' if is_buy_signal else '#F472B6' }};font-weight:700;">{{ 'US EQUITY POSITIONING · CONTRARIAN BUY SIGNAL' if is_buy_signal else 'US EQUITY POSITIONING · CROWDING ALERT' }}</div>
               <h1 style="margin:8px 0 4px;font-size:20px;line-height:1.3;color:#FFFFFF;">{{ headline }}</h1>
               <div style="font-size:12px;color:#D1D5DB;">As of {{ meta.as_of_date }} · Generated {{ generated_hkt }} · SPX {{ "%.2f"|format(snap.spx_close) }} · VIX {{ "%.2f"|format(snap.vix) }}</div>
             </td>
@@ -20,10 +20,10 @@
 
           <tr>
             <td style="padding:20px 28px;">
-              <div style="font-size:12px;font-weight:700;color:#F472B6;text-transform:uppercase;letter-spacing:1px;margin-bottom:10px;">Active Triggers ({{ triggers|length }})</div>
+              <div style="font-size:12px;font-weight:700;color:{{ '#34D399' if is_buy_signal else '#F472B6' }};text-transform:uppercase;letter-spacing:1px;margin-bottom:10px;">Active Triggers ({{ triggers|length }})</div>
               {% if triggers %}
                 {% for t in triggers %}
-                <div style="background:#1A2033;border-left:4px solid {{ '#EF4444' if t.severity == 'HIGH' else '#F59E0B' }};padding:12px 14px;border-radius:6px;margin-bottom:10px;">
+                <div style="background:#1A2033;border-left:4px solid {{ '#10B981' if t.severity == 'BUY' else ('#EF4444' if t.severity == 'HIGH' else '#F59E0B') }};padding:12px 14px;border-radius:6px;margin-bottom:10px;">
                   <div style="font-size:13px;font-weight:700;color:#FFFFFF;">{{ t.title }}</div>
                   <div style="font-size:12px;color:#D1D5DB;margin-top:4px;">{{ t.detail }}</div>
                 </div>
@@ -46,8 +46,8 @@
                 </tr>
                 <tr style="border-bottom:1px solid #222B42;">
                   <td>Combined US Equity Z-Score</td>
-                  <td style="text-align:right;font-weight:700;color:#C4B5FD;">{{ "%+.2f"|format(snap.combined_z_all) }}σ</td>
-                  <td style="text-align:right;font-weight:700;color:#93C5FD;">{{ "%+.2f"|format(snap.combined_z_pit) }}σ</td>
+                  <td style="text-align:right;font-weight:700;color:{{ '#34D399' if snap.combined_z_all <= -1.5 else ('#F87171' if snap.combined_z_all >= 1.5 else '#C4B5FD') }};">{{ "%+.2f"|format(snap.combined_z_all) }}σ</td>
+                  <td style="text-align:right;font-weight:700;color:{{ '#34D399' if snap.combined_z_pit <= -1.5 else ('#F87171' if snap.combined_z_pit >= 1.5 else '#93C5FD') }};">{{ "%+.2f"|format(snap.combined_z_pit) }}σ</td>
                 </tr>
                 <tr style="border-bottom:1px solid #222B42;">
                   <td>1M Positioning Momentum (Δσ)</td>
@@ -64,7 +64,7 @@
 
           <tr>
             <td style="padding:14px 28px;background:#0F1320;border-top:1px solid #232B42;font-size:11px;color:#6B7280;">
-              US Equity Positioning Tracker · Thresholds: ±1.25σ Amber Warning · ±1.50σ Crowded Extreme · ±1.00σ 1M Momentum Shift.
+              US Equity Positioning Tracker (Contrarian) · ≤ −1.50σ Contrarian Buy Trigger · −1.25σ Buy Watch · +1.25σ Stretched Amber · ≥ +1.50σ Crowded Long Trim.
             </td>
           </tr>
         </table>

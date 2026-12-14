@@ -60,7 +60,7 @@ def compute_forward_return_risk(daily: pd.DataFrame) -> List[Dict[str, Any]]:
     df["fwd_63d_trough_pct"] = fwd_dd
 
     buckets: List[Tuple[str, str, pd.Series]] = [
-        ("CROWDED_SHORT", "< -1.50σ (Crowded Short)", df["combined_z_pit"] <= -1.50),
+        ("CROWDED_SHORT", "≤ -1.50σ (Contrarian Buy)", df["combined_z_pit"] <= -1.50),
         ("UNDERWEIGHT", "-1.50σ to -0.50σ (Light)", (df["combined_z_pit"] > -1.50) & (df["combined_z_pit"] <= -0.50)),
         ("NEUTRAL", "-0.50σ to +0.50σ (Neutral)", (df["combined_z_pit"] > -0.50) & (df["combined_z_pit"] <= 0.50)),
         ("CONSTRUCTIVE", "+0.50σ to +1.25σ (Long)", (df["combined_z_pit"] > 0.50) & (df["combined_z_pit"] < 1.25)),
@@ -99,7 +99,7 @@ def _target_weight_from_pit(z_pit: float, dz_1m: float) -> Tuple[float, str]:
     if pd.isna(z_pit):
         return 1.00, "Core Long (100%)"
     if z_pit <= CROWDED_SHORT_THRESHOLD:
-        return 1.00, "Washed-Out Rebound Long (100%)"
+        return 1.00, "Contrarian Buy Signal (100%)"
     if z_pit >= CROWDED_LONG_THRESHOLD:
         if pd.notna(dz_1m) and dz_1m < -0.15:
             return 0.35, "Crowded Unwind Defensive (35%)"

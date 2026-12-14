@@ -109,29 +109,67 @@ def detect_crowding_triggers(
     prev_reg_state = prev_state.get("regime_all") if prev_state else None
     prev_w_state = prev_state.get("tactical_weight_pct") if prev_state else None
 
-    # 1. Combined Crowding Regime Transition (e.g. crossing ±1.25σ or ±1.50σ)
-    if prev_reg_state and prev_reg_state != reg_all:
+    # Helper to grab historical PIT <= -1.50σ forward 3M stats for contrarian buy context
+    buy_bucket = next((b for b in payload.get("forward_risk", []) if b.get("bucket_id") == "CROWDED_SHORT"), None)
+    buy_stats_note = ""
+    if buy_bucket and buy_bucket.get("median_3m_pct") is not None and buy_bucket.get("hit_rate_3m_pct") is not None:
+        buy_stats_note = (
+            f" Historical causal PIT ≤ -1.50σ forward 3M SPX median: "
+            f"{buy_bucket['median_3m_pct']:+.2f}% ({buy_bucket['hit_rate_3m_pct']:.1f}% positive hit rate)."
+        )
+
+    # 1. Combined Contrarian Buy Trigger & Crowding Regime Transition (crossing ±1.25σ or ±1.50σ)
+    entered_buy = (prev_reg_state and prev_reg_state != "CROWDED_SHORT" and reg_all == "CROWDED_SHORT") or (
+        reg_all == "CROWDED_SHORT" and prev_z_all is not None and prev_z_all > -1.50 >= z_all
+    )
+    if entered_buy:
         triggers.append(
             {
-                "kind": "REGIME_TRANSITION",
-                "severity": "HIGH" if "CROWDED" in reg_all else "MEDIUM",
-                "title": f"Combined Positioning Regime Shift: {prev_reg_state} -> {reg_all}",
+                "kind": "CONTRARIAN_BUY_TRIGGER",
+                "severity": "BUY",
+                "title": f"CONTRARIAN BUY SIGNAL TRIGGERED ({z_all:+.2f}σ ≤ -1.50σ)",
                 "detail": (
-                    f"US Equity Combined Positioning moved to {z_all:+.2f}σ "
-                    f"({snap['percentile_all']}th pct, {snap['status_label_all']})."
+                    f"Combined US Equity Positioning crossed into the ≤ -1.50σ contrarian buy zone at "
+                    f"{z_all:+.2f}σ ({snap['percentile_all']}th pct; PIT {z_pit:+.2f}σ).{buy_stats_note}"
                 ),
             }
         )
-    elif reg_all in ("CROWDED_LONG", "CROWDED_SHORT", "AMBER_LONG", "AMBER_SHORT") and prev_z_all is not None:
+    elif prev_reg_state and prev_reg_state != reg_all:
+        if reg_all == "AMBER_SHORT":
+            dist = abs(z_all - (-1.50))
+            triggers.append(
+                {
+                    "kind": "REGIME_TRANSITION",
+                    "severity": "MEDIUM",
+                    "title": f"Contrarian Buy Watch Active ({z_all:+.2f}σ · {dist:.2f}σ from -1.50σ Trigger)",
+                    "detail": (
+                        f"Combined Positioning entered the Buy Watch band ({prev_reg_state} -> {reg_all}) at "
+                        f"{z_all:+.2f}σ ({snap['percentile_all']}th pct). Watching for ≤ -1.50σ buy trigger.{buy_stats_note}"
+                    ),
+                }
+            )
+        else:
+            triggers.append(
+                {
+                    "kind": "REGIME_TRANSITION",
+                    "severity": "HIGH" if "CROWDED" in reg_all else "MEDIUM",
+                    "title": f"Combined Positioning Regime Shift: {prev_reg_state} -> {reg_all}",
+                    "detail": (
+                        f"US Equity Combined Positioning moved to {z_all:+.2f}σ "
+                        f"({snap['percentile_all']}th pct, {snap['status_label_all']})."
+                    ),
+                }
+            )
+    elif reg_all in ("CROWDED_LONG", "AMBER_LONG", "AMBER_SHORT") and prev_z_all is not None:
         # Check single-day threshold breach even if state file is fresh
         breached_high = (prev_z_all < 1.50 <= z_all) or (prev_z_all < 1.25 <= z_all)
-        breached_low = (prev_z_all > -1.50 >= z_all) or (prev_z_all > -1.25 >= z_all)
-        if breached_high or breached_low:
+        breached_low_watch = prev_z_all > -1.25 >= z_all
+        if breached_high or breached_low_watch:
             triggers.append(
                 {
                     "kind": "THRESHOLD_BREACH",
                     "severity": "HIGH" if abs(z_all) >= 1.50 else "MEDIUM",
-                    "title": f"Crowding Threshold Breached ({snap['status_label_all']})",
+                    "title": f"Positioning Threshold Crossed ({snap['status_label_all']})",
                     "detail": f"Combined Z-score crossed from {prev_z_all:+.2f}σ to {z_all:+.2f}σ.",
                 }
             )
@@ -227,11 +265,12 @@ def render_alert_email(
     force: bool = False,
     templates_dir: Path = TEMPLATES_DIR,
 ) -> RenderedEmail:
-    """Render Event-Driven Crowding Threshold Alert HTML email."""
+    """Render Event-Driven Contrarian Buy / Crowding Alert HTML email."""
     snap = payload["snapshot"]
     as_of = str(payload["meta"]["as_of_date"])
     triggers = detect_crowding_triggers(payload, prev_state=prev_state)
     should_send = bool(triggers) or force
+    is_buy_signal = any(t.get("kind") == "CONTRARIAN_BUY_TRIGGER" for t in triggers)
 
     if triggers:
         lead = triggers[0]["title"]
@@ -245,6 +284,7 @@ def render_alert_email(
         meta=payload["meta"],
         snap=snap,
         triggers=triggers,
+        is_buy_signal=is_buy_signal,
         cohorts=payload["cohorts"],
         scenarios=payload["systematic_scenarios"],
         generated_hkt=_now_hkt_str(),

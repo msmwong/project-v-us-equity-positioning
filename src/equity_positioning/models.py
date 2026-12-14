@@ -61,11 +61,11 @@ def classify_crowding_regime(z: float) -> str:
 
 def regime_display_label(regime: str) -> str:
     return {
-        "CROWDED_LONG": "Crowded Long",
+        "CROWDED_LONG": "Crowded Long (Trim Risk)",
         "AMBER_LONG": "Stretched Long (Amber)",
         "NEUTRAL": "Neutral",
-        "AMBER_SHORT": "Light / Unwinding (Amber)",
-        "CROWDED_SHORT": "Crowded Short",
+        "AMBER_SHORT": "Buy Watch (Near −1.5σ)",
+        "CROWDED_SHORT": "Contrarian Buy Signal (≤ −1.5σ)",
     }.get(regime, "Neutral")
 
 
