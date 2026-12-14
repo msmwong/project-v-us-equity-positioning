@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>{{ headline }}</title>
+</head>
+<body style="margin:0;padding:0;background:#0B0E17;color:#E5E7EB;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#0B0E17;padding:24px 12px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="680" cellspacing="0" cellpadding="0" style="max-width:680px;background:#131826;border:1px solid #232B42;border-radius:12px;overflow:hidden;">
+          <!-- Header -->
+          <tr>
+            <td style="background:linear-gradient(135deg,#1E1638 0%,#131826 100%);padding:24px 28px;border-bottom:1px solid #2A2347;">
+              <div style="font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#A78BFA;font-weight:700;">US EQUITY POSITIONING · WEEKLY BRIEFING</div>
+              <h1 style="margin:8px 0 4px;font-size:21px;line-height:1.3;color:#FFFFFF;">{{ headline }}</h1>
+              <div style="font-size:12px;color:#9CA3AF;">As of {{ meta.as_of_date }} · Generated {{ generated_hkt }} · SPX {{ "%.2f"|format(snap.spx_close) }} (VIX {{ "%.2f"|format(snap.vix) }})</div>
+            </td>
+          </tr>
+
+          <!-- KPI Strip -->
+          <tr>
+            <td style="padding:20px 28px;">
+              <table width="100%" cellspacing="0" cellpadding="0">
+                <tr>
+                  <td width="25%" style="padding:12px;background:#192033;border-radius:8px;border:1px solid #252E47;text-align:center;">
+                    <div style="font-size:11px;color:#9CA3AF;text-transform:uppercase;">Combined (All)</div>
+                    <div style="font-size:22px;font-weight:700;color:#C4B5FD;margin-top:4px;">{{ "%+.2f"|format(snap.combined_z_all) }}σ</div>
+                  </td>
+                  <td width="4"></td>
+                  <td width="25%" style="padding:12px;background:#192033;border-radius:8px;border:1px solid #252E47;text-align:center;">
+                    <div style="font-size:11px;color:#9CA3AF;text-transform:uppercase;">1M Change</div>
+                    <div style="font-size:22px;font-weight:700;color:{{ '#34D399' if (snap.change_1m_all or 0) >= 0 else '#F87171' }};margin-top:4px;">{{ "%+.2f"|format(snap.change_1m_all or 0) }}σ</div>
+                  </td>
+                  <td width="4"></td>
+                  <td width="25%" style="padding:12px;background:#192033;border-radius:8px;border:1px solid #252E47;text-align:center;">
+                    <div style="font-size:11px;color:#9CA3AF;text-transform:uppercase;">Percentile (2010+)</div>
+                    <div style="font-size:22px;font-weight:700;color:#F3F4F6;margin-top:4px;">{{ snap.percentile_all }}th</div>
+                  </td>
+                  <td width="4"></td>
+                  <td width="25%" style="padding:12px;background:#192033;border-radius:8px;border:1px solid #252E47;text-align:center;">
+                    <div style="font-size:11px;color:#9CA3AF;text-transform:uppercase;">Tactical SPY Wt</div>
+                    <div style="font-size:22px;font-weight:700;color:#60A5FA;margin-top:4px;">{{ snap.tactical_weight_pct }}%</div>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- Disaggregated Cohorts -->
+          <tr>
+            <td style="padding:0 28px 20px;">
+              <div style="font-size:13px;font-weight:700;color:#E5E7EB;text-transform:uppercase;letter-spacing:1px;margin-bottom:10px;">Disaggregated US Equity Investor Cohorts</div>
+              <table width="100%" cellspacing="0" cellpadding="8" style="border-collapse:collapse;font-size:12px;">
+                <tr style="background:#1A2236;color:#9CA3AF;text-align:left;border-bottom:1px solid #2A3450;">
+                  <th>Investor Cohort</th>
+                  <th style="text-align:right;">Wt</th>
+                  <th style="text-align:right;">Z-Score</th>
+                  <th style="text-align:right;">1M Δσ</th>
+                  <th style="text-align:right;">Pct</th>
+                  <th>Status</th>
+                </tr>
+                {% for c in cohorts %}
+                <tr style="border-bottom:1px solid #1E273D;">
+                  <td style="color:#F3F4F6;font-weight:600;">{{ c.short_name }}</td>
+                  <td style="text-align:right;color:#9CA3AF;">{{ c.weight_pct }}%</td>
+                  <td style="text-align:right;font-weight:700;color:{{ '#F87171' if (c.z_all or 0) >= 1.5 else ('#34D399' if (c.z_all or 0) <= -1.5 else '#E5E7EB') }};">{{ "%+.2f"|format(c.z_all or 0) }}σ</td>
+                  <td style="text-align:right;color:{{ '#34D399' if (c.change_1m or 0) >= 0 else '#F87171' }};">{{ "%+.2f"|format(c.change_1m or 0) }}σ</td>
+                  <td style="text-align:right;color:#D1D5DB;">{{ c.percentile }}th</td>
+                  <td style="color:#C4B5FD;">{{ c.status_label }}</td>
+                </tr>
+                {% endfor %}
+              </table>
+            </td>
+          </tr>
+
+          <!-- 5-Day Systematic Flow Scenarios -->
+          <tr>
+            <td style="padding:0 28px 20px;">
+              <div style="font-size:13px;font-weight:700;color:#E5E7EB;text-transform:uppercase;letter-spacing:1px;margin-bottom:10px;">5-Day Systematic Flow Projections (CTAs + 10% Vol-Control)</div>
+              <table width="100%" cellspacing="0" cellpadding="7" style="border-collapse:collapse;font-size:12px;">
+                <tr style="background:#1A2236;color:#9CA3AF;text-align:right;border-bottom:1px solid #2A3450;">
+                  <th style="text-align:left;">5D SPX Scenario</th>
+                  <th>CTA Flow ($B)</th>
+                  <th>Vol-Ctrl ($B)</th>
+                  <th>Total Flow ($B)</th>
+                </tr>
+                {% for s in scenarios %}
+                <tr style="border-bottom:1px solid #1E273D;text-align:right;">
+                  <td style="text-align:left;color:#F3F4F6;font-weight:600;">{{ s.scenario }}</td>
+                  <td style="color:{{ '#34D399' if s.cta_flow_usd_bn >= 0 else '#F87171' }};">{{ "%+.1f"|format(s.cta_flow_usd_bn) }}</td>
+                  <td style="color:{{ '#34D399' if s.vc_flow_usd_bn >= 0 else '#F87171' }};">{{ "%+.1f"|format(s.vc_flow_usd_bn) }}</td>
+                  <td style="font-weight:700;color:{{ '#34D399' if s.total_systematic_flow_usd_bn >= 0 else '#F87171' }};">{{ "%+.1f"|format(s.total_systematic_flow_usd_bn) }}</td>
+                </tr>
+                {% endfor %}
+              </table>
+            </td>
+          </tr>
+
+          <!-- Sector Extremes -->
+          <tr>
+            <td style="padding:0 28px 24px;">
+              <table width="100%" cellspacing="0" cellpadding="0">
+                <tr>
+                  <td width="48%" valign="top" style="background:#192033;border:1px solid #252E47;border-radius:8px;padding:12px;">
+                    <div style="font-size:11px;font-weight:700;color:#F87171;text-transform:uppercase;margin-bottom:8px;">Most Crowded Long Sleeves</div>
+                    {% for r in top_crowded %}
+                    <div style="font-size:12px;margin:4px 0;color:#E5E7EB;"><strong>{{ r.ticker }}</strong> ({{ r.name }}) · <span style="color:#F87171;">{{ "%+.2f"|format(r.z_score) }}σ</span> ({{ r.percentile }}th)</div>
+                    {% endfor %}
+                  </td>
+                  <td width="4%"></td>
+                  <td width="48%" valign="top" style="background:#192033;border:1px solid #252E47;border-radius:8px;padding:12px;">
+                    <div style="font-size:11px;font-weight:700;color:#34D399;text-transform:uppercase;margin-bottom:8px;">Most Washed-Out / Light Sleeves</div>
+                    {% for r in bottom_washed %}
+                    <div style="font-size:12px;margin:4px 0;color:#E5E7EB;"><strong>{{ r.ticker }}</strong> ({{ r.name }}) · <span style="color:#34D399;">{{ "%+.2f"|format(r.z_score) }}σ</span> ({{ r.percentile }}th)</div>
+                    {% endfor %}
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- Footer -->
+          <tr>
+            <td style="padding:16px 28px;background:#0F1320;border-top:1px solid #232B42;font-size:11px;color:#6B7280;">
+              US Equity Positioning Tracker · Built from public institutional datasets (CFTC TFF, CBOE, FINRA, Yahoo Finance) and causal systematic models. Informational research only — not investment advice.
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>

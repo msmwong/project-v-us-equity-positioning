@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>{{ headline }}</title>
+</head>
+<body style="margin:0;padding:0;background:#0B0E17;color:#E5E7EB;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#0B0E17;padding:24px 12px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="660" cellspacing="0" cellpadding="0" style="max-width:660px;background:#131826;border:1px solid #3B1D38;border-radius:12px;overflow:hidden;">
+          <tr>
+            <td style="background:linear-gradient(135deg,#3A1530 0%,#131826 100%);padding:22px 28px;border-bottom:1px solid #4A2142;">
+              <div style="font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#F472B6;font-weight:700;">US EQUITY POSITIONING · CROWDING ALERT</div>
+              <h1 style="margin:8px 0 4px;font-size:20px;line-height:1.3;color:#FFFFFF;">{{ headline }}</h1>
+              <div style="font-size:12px;color:#D1D5DB;">As of {{ meta.as_of_date }} · Generated {{ generated_hkt }} · SPX {{ "%.2f"|format(snap.spx_close) }} · VIX {{ "%.2f"|format(snap.vix) }}</div>
+            </td>
+          </tr>
+
+          <tr>
+            <td style="padding:20px 28px;">
+              <div style="font-size:12px;font-weight:700;color:#F472B6;text-transform:uppercase;letter-spacing:1px;margin-bottom:10px;">Active Triggers ({{ triggers|length }})</div>
+              {% if triggers %}
+                {% for t in triggers %}
+                <div style="background:#1A2033;border-left:4px solid {{ '#EF4444' if t.severity == 'HIGH' else '#F59E0B' }};padding:12px 14px;border-radius:6px;margin-bottom:10px;">
+                  <div style="font-size:13px;font-weight:700;color:#FFFFFF;">{{ t.title }}</div>
+                  <div style="font-size:12px;color:#D1D5DB;margin-top:4px;">{{ t.detail }}</div>
+                </div>
+                {% endfor %}
+              {% else %}
+                <div style="background:#1A2033;border-left:4px solid #6366F1;padding:12px 14px;border-radius:6px;font-size:12px;color:#D1D5DB;">
+                  No threshold breach detected on {{ meta.as_of_date }} (dry-run / forced status check).
+                </div>
+              {% endif %}
+            </td>
+          </tr>
+
+          <tr>
+            <td style="padding:0 28px 20px;">
+              <table width="100%" cellspacing="0" cellpadding="8" style="border-collapse:collapse;font-size:12px;background:#192033;border-radius:8px;">
+                <tr style="border-bottom:1px solid #2A3450;color:#9CA3AF;text-align:left;">
+                  <th>Metric</th>
+                  <th style="text-align:right;">Restated (All)</th>
+                  <th style="text-align:right;">Causal PIT</th>
+                </tr>
+                <tr style="border-bottom:1px solid #222B42;">
+                  <td>Combined US Equity Z-Score</td>
+                  <td style="text-align:right;font-weight:700;color:#C4B5FD;">{{ "%+.2f"|format(snap.combined_z_all) }}σ</td>
+                  <td style="text-align:right;font-weight:700;color:#93C5FD;">{{ "%+.2f"|format(snap.combined_z_pit) }}σ</td>
+                </tr>
+                <tr style="border-bottom:1px solid #222B42;">
+                  <td>1M Positioning Momentum (Δσ)</td>
+                  <td style="text-align:right;">{{ "%+.2f"|format(snap.change_1m_all or 0) }}σ</td>
+                  <td style="text-align:right;">{{ "%+.2f"|format(snap.change_1m_pit or 0) }}σ</td>
+                </tr>
+                <tr>
+                  <td>Tactical Equity Allocation</td>
+                  <td colspan="2" style="text-align:right;font-weight:700;color:#60A5FA;">{{ snap.tactical_weight_pct }}% ({{ snap.tactical_tier }})</td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <tr>
+            <td style="padding:14px 28px;background:#0F1320;border-top:1px solid #232B42;font-size:11px;color:#6B7280;">
+              US Equity Positioning Tracker · Thresholds: ±1.25σ Amber Warning · ±1.50σ Crowded Extreme · ±1.00σ 1M Momentum Shift.
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>

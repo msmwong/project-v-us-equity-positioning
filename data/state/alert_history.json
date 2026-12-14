@@ -1,0 +1,14 @@
+[
+  {
+    "timestamp_hkt": "2026-12-14 15:18:12 HKT",
+    "as_of_date": "2026-12-11",
+    "email_type": "weekly",
+    "mode": "dry-run",
+    "status": "DRY_RUN_SAVED",
+    "subject": "[US Equity Positioning] Weekly Briefing: -1.20\u03c3 (Neutral) \u2014 2026-12-11",
+    "headline": "US Equity Positioning sits at -1.20\u03c3 (13th pct) \u2014 Neutral",
+    "trigger_count": 0,
+    "fingerprint": "d794a06aef14dea9",
+    "preview_file": "weekly_2026-12-11.html"
+  }
+]

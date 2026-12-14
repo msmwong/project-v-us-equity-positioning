@@ -1,0 +1,1085 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>US Equity Positioning Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
+<style>
+  :root {
+    --bg: #080B13;
+    --bg-elev: #0F1422;
+    --card: #131929;
+    --card-2: #182035;
+    --border: #222C45;
+    --border-bright: #334066;
+    --text: #EEF2FF;
+    --muted: #8E9BB8;
+    --dim: #5C6885;
+    --violet: #8B5CF6;
+    --violet-soft: #A78BFA;
+    --cyan: #06B6D4;
+    --green: #10B981;
+    --red: #F43F5E;
+    --amber: #F59E0B;
+    --blue: #3B82F6;
+    --pink: #EC4899;
+    --font: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: var(--bg); color: var(--text); font-family: var(--font); font-size: 13px; line-height: 1.5; min-height: 100vh; }
+  .app { display: grid; grid-template-columns: 236px 1fr; min-height: 100vh; }
+  @media (max-width: 980px) {
+    .app { grid-template-columns: 1fr; }
+    .sidebar { border-right: none; border-bottom: 1px solid var(--border); padding: 14px 16px; }
+    .nav-list { display: flex; flex-wrap: wrap; gap: 6px; }
+  }
+  .sidebar {
+    background: linear-gradient(180deg, #0D111E 0%, #090C14 100%);
+    border-right: 1px solid var(--border);
+    padding: 20px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  .brand { padding: 4px 10px 14px; border-bottom: 1px solid var(--border); }
+  .brand-kicker { font-size: 10px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(--violet-soft); }
+  .brand-title { font-size: 18px; font-weight: 700; color: #FFF; margin-top: 3px; letter-spacing: -0.3px; }
+  .brand-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .nav-group-label { font-size: 10px; font-weight: 700; letter-spacing: 1.4px; text-transform: uppercase; color: var(--dim); padding: 0 10px; margin-bottom: 6px; }
+  .nav-list { list-style: none; display: flex; flex-direction: column; gap: 3px; }
+  .nav-btn {
+    width: 100%; text-align: left; background: transparent; border: 1px solid transparent;
+    color: var(--muted); padding: 9px 11px; border-radius: 8px; cursor: pointer;
+    font-family: var(--font); font-size: 12.5px; font-weight: 500;
+    display: flex; align-items: center; justify-content: space-between; transition: all 0.15s ease;
+  }
+  .nav-btn:hover { background: rgba(139,92,246,0.08); color: #FFF; }
+  .nav-btn.active { background: rgba(139,92,246,0.16); border-color: rgba(139,92,246,0.42); color: #FFF; font-weight: 600; }
+  .nav-pill { font-family: var(--mono); font-size: 10px; padding: 1px 6px; border-radius: 99px; background: var(--card-2); color: var(--violet-soft); }
+  .sidebar-footer { margin-top: auto; padding: 12px 10px 0; border-top: 1px solid var(--border); font-size: 11px; color: var(--dim); }
+  .sidebar-footer .mono { font-family: var(--mono); color: var(--muted); }
+
+  .main { padding: 20px 26px 36px; max-width: 1480px; width: 100%; margin: 0 auto; }
+  .topbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+  .topbar h1 { font-size: 20px; font-weight: 700; letter-spacing: -0.3px; color: #FFF; }
+  .topbar-meta { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 600;
+    padding: 3px 9px; border-radius: 99px; border: 1px solid var(--border-bright); background: var(--card-2); color: var(--text);
+  }
+  .badge.crowded-long { background: rgba(244,63,94,0.15); border-color: rgba(244,63,94,0.45); color: #FDA4AF; }
+  .badge.amber { background: rgba(245,158,11,0.15); border-color: rgba(245,158,11,0.45); color: #FCD34D; }
+  .badge.crowded-short { background: rgba(16,185,129,0.15); border-color: rgba(16,185,129,0.45); color: #6EE7B7; }
+  .badge.neutral { background: rgba(139,92,246,0.14); border-color: rgba(139,92,246,0.4); color: #DDD6FE; }
+
+  .kpi-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; margin-bottom: 18px; }
+  @media (max-width: 1200px) { .kpi-grid { grid-template-columns: repeat(3, 1fr); } }
+  @media (max-width: 640px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+  .kpi {
+    background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 13px 14px;
+    display: flex; flex-direction: column; gap: 4px;
+  }
+  .kpi-label { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.9px; color: var(--muted); font-weight: 600; }
+  .kpi-val { font-family: var(--mono); font-size: 21px; font-weight: 700; color: #FFF; font-variant-numeric: tabular-nums; }
+  .kpi-sub { font-size: 11px; color: var(--muted); font-family: var(--mono); }
+
+  .controls-bar {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+    background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px; margin-bottom: 16px;
+  }
+  .ctrl-group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .ctrl-label { font-size: 11px; color: var(--muted); font-weight: 600; margin-right: 4px; text-transform: uppercase; letter-spacing: 0.7px; }
+  .pill-btn {
+    background: transparent; border: 1px solid var(--border); color: var(--muted);
+    padding: 5px 10px; border-radius: 6px; font-family: var(--mono); font-size: 11px; font-weight: 600;
+    cursor: pointer; transition: all 0.14s ease;
+  }
+  .pill-btn:hover { border-color: var(--violet); color: #FFF; }
+  .pill-btn.active { background: var(--violet); border-color: var(--violet); color: #FFF; }
+
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; margin-bottom: 16px; }
+  .card-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+  .card-title { font-size: 14px; font-weight: 700; color: #FFF; }
+  .card-sub { font-size: 11.5px; color: var(--muted); }
+  .chart-box { width: 100%; height: 400px; }
+  .chart-box-sm { width: 100%; height: 300px; }
+  .chart-box-xs { width: 100%; height: 240px; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 1040px) { .grid-2 { grid-template-columns: 1fr; } }
+
+  .view { display: none; }
+  .view.active { display: block; }
+
+  table.data-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  table.data-table th {
+    text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border-bright);
+    color: var(--muted); font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.7px; font-weight: 600;
+  }
+  table.data-table td { padding: 8.5px 10px; border-bottom: 1px solid rgba(34,44,69,0.65); font-variant-numeric: tabular-nums; }
+  table.data-table tr:hover td { background: rgba(139,92,246,0.05); }
+  .num { text-align: right !important; font-family: var(--mono); }
+  .pos { color: var(--green); }
+  .neg { color: var(--red); }
+  .warn { color: var(--amber); }
+
+  .cohort-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  @media (max-width: 1100px) { .cohort-cards { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 680px) { .cohort-cards { grid-template-columns: 1fr; } }
+  .cohort-card {
+    background: var(--bg-elev); border: 1px solid var(--border); border-radius: 10px; padding: 14px;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .cohort-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+  .cohort-dot { width: 9px; height: 9px; border-radius: 99px; display: inline-block; margin-right: 6px; }
+  .pct-bar-track { height: 6px; background: var(--card-2); border-radius: 99px; overflow: hidden; position: relative; }
+  .pct-bar-fill { height: 100%; border-radius: 99px; }
+
+  /* Horizontal percentile dot-plot */
+  .dotplot-wrap { display: flex; flex-direction: column; gap: 14px; }
+  .dotplot-group-title { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: var(--violet-soft); margin-bottom: 6px; }
+  .dotplot-row { display: grid; grid-template-columns: 170px 1fr 78px; align-items: center; gap: 12px; padding: 5px 0; border-bottom: 1px solid rgba(34,44,69,0.45); }
+  .dotplot-track {
+    position: relative; height: 16px; border-radius: 99px;
+    background: linear-gradient(90deg, rgba(16,185,129,0.22) 0%, rgba(16,185,129,0.22) 10%, rgba(30,41,66,0.5) 10%, rgba(30,41,66,0.5) 90%, rgba(244,63,94,0.22) 90%, rgba(244,63,94,0.22) 100%);
+    border: 1px solid var(--border);
+  }
+  .dotplot-mid { position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: rgba(142,155,184,0.35); }
+  .dotplot-dot {
+    position: absolute; top: 50%; transform: translate(-50%, -50%);
+    width: 12px; height: 12px; border-radius: 50%; border: 2px solid #FFF; box-shadow: 0 0 8px rgba(0,0,0,0.6);
+  }
+  .sector-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  @media (max-width: 1200px) { .sector-grid { grid-template-columns: repeat(3, 1fr); } }
+  @media (max-width: 820px) { .sector-grid { grid-template-columns: repeat(2, 1fr); } }
+  .sector-card { background: var(--bg-elev); border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
+  .spark-svg { width: 100%; height: 34px; display: block; margin-top: 6px; }
+
+  .audit-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+  @media (max-width: 880px) { .audit-grid { grid-template-columns: 1fr; } }
+  .callout {
+    background: rgba(139,92,246,0.08); border: 1px solid rgba(139,92,246,0.28); border-radius: 10px;
+    padding: 13px 15px; font-size: 12px; color: #D8D4F2;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-kicker">Quantitative Macro</div>
+      <div class="brand-title">US Equity Positioning</div>
+      <div class="brand-sub">Multi-Cohort Crowding Engine</div>
+    </div>
+
+    <div>
+      <div class="nav-group-label">Analytics Surfaces</div>
+      <ul class="nav-list" id="navList">
+        <li><button class="nav-btn active" data-view="combined"><span>Combined Positioning</span><span class="nav-pill" id="navZBadge">--</span></button></li>
+        <li><button class="nav-btn" data-view="cohorts"><span>Disaggregated Cohorts</span><span class="nav-pill">6</span></button></li>
+        <li><button class="nav-btn" data-view="systematic"><span>Systematic &amp; CFTC Flows</span><span class="nav-pill">5D</span></button></li>
+        <li><button class="nav-btn" data-view="sectors"><span>US Sector &amp; Style Grid</span><span class="nav-pill">18</span></button></li>
+        <li><button class="nav-btn" data-view="backtest"><span>Left-Tail Risk &amp; Backtest</span><span class="nav-pill">PIT</span></button></li>
+        <li><button class="nav-btn" data-view="methodology"><span>Methodology &amp; Audit</span><span class="nav-pill">Info</span></button></li>
+      </ul>
+    </div>
+
+    <div class="sidebar-footer">
+      <div>As-of: <span class="mono" id="sbAsOf">--</span></div>
+      <div>History: <span class="mono" id="sbStart">--</span></div>
+      <div style="margin-top:6px;">CFTC Lag: <span class="mono">T+3d</span> · FINRA: <span class="mono">T+25d</span></div>
+      <div style="margin-top:6px;color:var(--dim);">100% Free Public Data · Zero Look-Ahead PIT</div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div>
+        <h1 id="pageTitle">US Equity Combined Positioning Indicator</h1>
+        <div class="topbar-meta" id="topbarMeta"></div>
+      </div>
+      <div class="topbar-meta">
+        <span class="badge" id="revisionBadge">Revision: Restated (All)</span>
+        <span class="badge" id="statusBadge">--</span>
+      </div>
+    </header>
+
+    <!-- Global KPI Strip -->
+    <section class="kpi-grid" id="kpiStrip"></section>
+
+    <!-- Global Chart Controls (Lookback + Z-score Normalization) -->
+    <section class="controls-bar" id="globalControls">
+      <div class="ctrl-group">
+        <span class="ctrl-label">Lookback</span>
+        <button class="pill-btn" data-lb="21">1M</button>
+        <button class="pill-btn" data-lb="63">3M</button>
+        <button class="pill-btn" data-lb="126">6M</button>
+        <button class="pill-btn" data-lb="YTD">YTD</button>
+        <button class="pill-btn" data-lb="252">1Y</button>
+        <button class="pill-btn active" data-lb="756">3Y</button>
+        <button class="pill-btn" data-lb="1260">5Y</button>
+        <button class="pill-btn" data-lb="ALL">ALL</button>
+      </div>
+      <div class="ctrl-group">
+        <span class="ctrl-label">Z-Score Window</span>
+        <button class="pill-btn active" data-zmode="z_all">All (Restated)</button>
+        <button class="pill-btn" data-zmode="z_pit">PIT (Causal)</button>
+        <button class="pill-btn" data-zmode="z_5y">5Y Rolling</button>
+        <button class="pill-btn" data-zmode="z_2y">2Y Rolling</button>
+        <button class="pill-btn active" id="toggleSpxBtn">SPX Overlay</button>
+      </div>
+    </section>
+
+    <!-- VIEW 1: COMBINED POSITIONING -->
+    <section class="view active" id="view-combined">
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <div class="card-title">US Equity Combined Positioning Score (σ)</div>
+            <div class="card-sub">Volume-weighted composite of 6 investor cohorts · Crowded Long ≥ +1.50σ · Amber ≥ +1.25σ · Crowded Short ≤ −1.50σ</div>
+          </div>
+        </div>
+        <div class="chart-box" id="chartCombined"></div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <div class="card-title">Current Disaggregated Cohort Positioning (σ)</div>
+              <div class="card-sub">Standardized score by investor group on active Z-score basis</div>
+            </div>
+          </div>
+          <div class="chart-box-sm" id="chartCohortBar"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <div class="card-title">Cohort Snapshot &amp; Weighted Contribution</div>
+              <div class="card-sub">Volume weights reflect fast-money, systematic &amp; institutional market impact</div>
+            </div>
+          </div>
+          <div style="overflow-x:auto;">
+            <table class="data-table" id="tblCohortSummary"></table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 2: DISAGGREGATED COHORTS -->
+    <section class="view" id="view-cohorts">
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <div class="card-title">Disaggregated US Equity Positioning by Investor Type (σ)</div>
+            <div class="card-sub">Click legend items to isolate CTAs, Vol Control, Hedge Funds, Options/Vol, Real Money, or Retail Proxy</div>
+          </div>
+        </div>
+        <div class="chart-box" id="chartDisaggLines"></div>
+      </div>
+      <div class="cohort-cards" id="cohortCards"></div>
+    </section>
+
+    <!-- VIEW 3: SYSTEMATIC & CFTC FLOWS -->
+    <section class="view" id="view-systematic">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <div class="card-title">5-Day Systematic Flow Forecast (USD Billions)</div>
+              <div class="card-sub">Projected mechanical buying/selling from CTAs ($350B) + 10% Vol-Control ($450B) across SPX scenarios</div>
+            </div>
+          </div>
+          <div class="chart-box-sm" id="chartSysScenarios"></div>
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <div class="card-title">Scenario Allocation &amp; Flow Matrix</div>
+              <div class="card-sub">Captures trend thresholds (CTAs) and realized volatility window roll-off (Vol-Control)</div>
+            </div>
+          </div>
+          <div style="overflow-x:auto;">
+            <table class="data-table" id="tblScenarios"></table>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <div class="card-title">Modeled Systematic US Equity Allocations (% of AUM, since 2010)</div>
+            <div class="card-sub">CTAs (trend-scaled −150% to +150%) · 10% Vol-Control (15% to 150%) · Risk Parity Equity Sleeve</div>
+          </div>
+        </div>
+        <div class="chart-box-sm" id="chartSysAlloc"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <div class="card-title">CFTC Leveraged Funds Weekly Spec Flow Decomposition (% of Open Interest)</div>
+            <div class="card-sub">Weighted E-mini S&amp;P 500 (60%) + Nasdaq-100 (25%) + Russell 2000 (15%) · Trailing 52 weeks</div>
+          </div>
+        </div>
+        <div class="chart-box-sm" id="chartCftcFlows"></div>
+      </div>
+    </section>
+
+    <!-- VIEW 4: US SECTOR & STYLE CROWDING GRID -->
+    <section class="view" id="view-sectors">
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <div class="card-title">US Equity Factor &amp; Sector Positioning Percentiles (since 2010)</div>
+            <div class="card-sub">Standardized 0–100 scale · Crowded Short (0–10) vs. Crowded Long (90–100)</div>
+          </div>
+          <div class="ctrl-group" id="sectorFilterBar">
+            <button class="pill-btn active" data-sfilter="ALL">All (18)</button>
+            <button class="pill-btn" data-sfilter="Factor / Style">Factors &amp; Styles</button>
+            <button class="pill-btn" data-sfilter="Sector">Sectors</button>
+            <button class="pill-btn" data-sfilter="EXTREME">Crowded / Amber Only</button>
+          </div>
+        </div>
+        <div class="dotplot-wrap" id="sectorDotPlot"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <div class="card-title">Crowding Cards &amp; 63-Day Positioning Sparklines</div>
+            <div class="card-sub">Sorted from most Crowded Long to most Washed-Out Short</div>
+          </div>
+        </div>
+        <div class="sector-grid" id="sectorCardGrid"></div>
+      </div>
+    </section>
+
+    <!-- VIEW 5: LEFT-TAIL RISK & TACTICAL BACKTEST -->
+    <section class="view" id="view-backtest">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <div class="card-title">Forward 3M SPX Return &amp; Left-Tail Risk by PIT Positioning Bucket</div>
+              <div class="card-sub">Strictly causal Point-in-Time buckets · Shows asymmetric left-tail pullback risk at extremes</div>
+            </div>
+          </div>
+          <div class="chart-box-sm" id="chartFwdRisk"></div>
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <div class="card-title">Conditional Forward Return Distribution (1M &amp; 3M)</div>
+              <div class="card-sub">Zero look-ahead expanding Z-score buckets (2010–present)</div>
+            </div>
+          </div>
+          <div style="overflow-x:auto;">
+            <table class="data-table" id="tblFwdRisk"></table>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <div class="card-title">Strictly Causal PIT Tactical Positioning Strategy vs. SPY Buy &amp; Hold</div>
+            <div class="card-sub">5 bps one-way transaction cost · 70/30 In-Sample / Out-of-Sample validation (split shown in gold)</div>
+          </div>
+        </div>
+        <div class="chart-box" id="chartBacktest"></div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <div class="card-title">Performance &amp; Risk Summary (Full / 70% IS / 30% OOS)</div>
+              <div class="card-sub">Unlevered risk overlay: 100% (Washed-Out/Core), 75% (Amber +1.25σ), 55% (Crowded +1.5σ), 35% (Crowded Unwind)</div>
+            </div>
+          </div>
+          <div style="overflow-x:auto;">
+            <table class="data-table" id="tblBtMetrics"></table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <div class="card-title">Recent Tactical Rebalance Ledger</div>
+              <div class="card-sub" id="ledgerSub">Latest positioning-driven SPY allocation shifts</div>
+            </div>
+          </div>
+          <div style="overflow-x:auto;max-height:320px;overflow-y:auto;">
+            <table class="data-table" id="tblLedger"></table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 6: METHODOLOGY & DATA AUDIT -->
+    <section class="view" id="view-methodology">
+      <div class="callout" style="margin-bottom:16px;">
+        <strong>Architecture &amp; Zero-Look-Ahead Causality:</strong> This tracker models US equity investor positioning using 100% free public institutional datasets and first-principles systematic portfolio replication models. Every weekly/monthly external dataset is strictly shifted forward by its real-world publication lag (<strong>CFTC TFF +3 calendar days</strong> from Tuesday snapshot to Friday release; <strong>FINRA Margin +25 calendar days</strong> after month-end). All backtests and conditional forward-return studies use exclusively the <strong>expanding Point-in-Time (PIT)</strong> Z-score.
+      </div>
+      <div class="audit-grid" id="auditGrid"></div>
+      <div class="card" style="margin-top:16px;">
+        <div class="card-head">
+          <div>
+            <div class="card-title">Alert &amp; Briefing Dispatch History</div>
+            <div class="card-sub">Persisted state from data/state/alert_history.json</div>
+          </div>
+        </div>
+        <div style="overflow-x:auto;">
+          <table class="data-table" id="tblAlertHistory"></table>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+const DATA = __POSITIONING_DASHBOARD_DATA_JSON__;
+
+const state = {
+  view: 'combined',
+  lookback: '756', // 3Y default
+  zmode: 'z_all',  // z_all | z_pit | z_5y | z_2y
+  showSpx: true,
+  sectorFilter: 'ALL',
+  charts: {},
+};
+
+const fmtSigned = (v, d = 2, suffix = '') => (v == null || isNaN(v)) ? '--' : `${v >= 0 ? '+' : ''}${Number(v).toFixed(d)}${suffix}`;
+const fmtNum = (v, d = 2, suffix = '') => (v == null || isNaN(v)) ? '--' : `${Number(v).toFixed(d)}${suffix}`;
+
+function regimeBadgeClass(regime) {
+  if (regime === 'CROWDED_LONG') return 'crowded-long';
+  if (regime === 'CROWDED_SHORT') return 'crowded-short';
+  if (regime === 'AMBER_LONG' || regime === 'AMBER_SHORT') return 'amber';
+  return 'neutral';
+}
+
+function zColor(z) {
+  if (z == null) return '#EEF2FF';
+  if (z >= 1.5) return '#F43F5E';
+  if (z >= 1.25) return '#F59E0B';
+  if (z <= -1.5) return '#10B981';
+  if (z <= -1.25) return '#34D399';
+  return '#A78BFA';
+}
+
+function getSliceIndices(dates, lookback) {
+  const n = dates.length;
+  if (lookback === 'ALL') return [0, n];
+  if (lookback === 'YTD') {
+    const yr = dates[n - 1].slice(0, 4);
+    const idx = dates.findIndex(d => d.startsWith(yr));
+    return [idx >= 0 ? idx : 0, n];
+  }
+  const count = parseInt(lookback, 10);
+  return [Math.max(0, n - count), n];
+}
+
+function getChart(id) {
+  const el = document.getElementById(id);
+  if (!el) return null;
+  if (!state.charts[id]) {
+    state.charts[id] = echarts.init(el, null, { renderer: 'canvas' });
+  }
+  return state.charts[id];
+}
+
+function renderHeaderAndKpis() {
+  const snap = DATA.snapshot;
+  const meta = DATA.meta;
+  const zVal = snap[`combined_${state.zmode}`];
+  const chg1m = state.zmode === 'z_pit' ? snap.change_1m_pit : snap.change_1m_all;
+  const pct = state.zmode === 'z_pit' ? snap.percentile_pit : snap.percentile_all;
+  const reg = state.zmode === 'z_pit' ? snap.regime_pit : snap.regime_all;
+  const statusLbl = state.zmode === 'z_pit' ? snap.status_label_pit : snap.status_label_all;
+  const revLabels = { z_all: 'Revision: Restated (All)', z_pit: 'Revision: Point-in-Time (Causal)', z_5y: 'Window: 5Y Rolling', z_2y: 'Window: 2Y Rolling' };
+
+  document.getElementById('sbAsOf').textContent = meta.as_of_date;
+  document.getElementById('sbStart').textContent = meta.history_start;
+  document.getElementById('navZBadge').textContent = fmtSigned(zVal, 2, 'σ');
+  document.getElementById('topbarMeta').innerHTML =
+    `<span>As of <strong style="color:#FFF">${meta.as_of_date}</strong></span>` +
+    `<span>·</span><span>SPX <strong style="color:#FFF">${fmtNum(snap.spx_close, 2)}</strong> (${fmtSigned(snap.spx_1d_pct, 2, '%')} 1D)</span>` +
+    `<span>·</span><span>VIX <strong style="color:#FFF">${fmtNum(snap.vix, 2)}</strong></span>`;
+
+  document.getElementById('revisionBadge').textContent = revLabels[state.zmode];
+  const sb = document.getElementById('statusBadge');
+  sb.className = `badge ${regimeBadgeClass(reg)}`;
+  sb.textContent = statusLbl;
+
+  document.getElementById('kpiStrip').innerHTML = `
+    <div class="kpi">
+      <div class="kpi-label">Combined Score</div>
+      <div class="kpi-val" style="color:${zColor(zVal)}">${fmtSigned(zVal, 2, 'σ')}</div>
+      <div class="kpi-sub">PIT: ${fmtSigned(snap.combined_z_pit, 2, 'σ')} · All: ${fmtSigned(snap.combined_z_all, 2, 'σ')}</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">1M Change (20D)</div>
+      <div class="kpi-val" style="color:${(chg1m||0)>=0?'#10B981':'#F43F5E'}">${fmtSigned(chg1m, 2, 'σ')}</div>
+      <div class="kpi-sub">SPX 1M: ${fmtSigned(snap.spx_1m_pct, 2, '%')}</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Percentile (2010+)</div>
+      <div class="kpi-val">${pct}<span style="font-size:13px;color:var(--muted)">th</span></div>
+      <div class="kpi-sub">50th = Historical Midpoint</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">CTA Exposure</div>
+      <div class="kpi-val" style="color:var(--violet-soft)">${fmtSigned(snap.cta_exposure_pct_aum, 1, '%')}</div>
+      <div class="kpi-sub">% of CTA Equity AUM</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">10% Vol-Control</div>
+      <div class="kpi-val" style="color:var(--cyan)">${fmtNum(snap.vol_ctrl_alloc_pct, 1, '%')}</div>
+      <div class="kpi-sub">Risk Parity: ${fmtNum(snap.risk_parity_alloc_pct, 1, '%')}</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Tactical SPY Target</div>
+      <div class="kpi-val" style="color:var(--blue)">${snap.tactical_weight_pct}%</div>
+      <div class="kpi-sub">${snap.tactical_tier}</div>
+    </div>
+  `;
+}
+
+function renderCombinedView() {
+  const ts = DATA.timeseries;
+  const [sIdx, eIdx] = getSliceIndices(ts.dates, state.lookback);
+  const dates = ts.dates.slice(sIdx, eIdx);
+  const zArr = ts.combined[state.zmode].slice(sIdx, eIdx);
+  const spxArr = ts.spx.slice(sIdx, eIdx);
+
+  const chart = getChart('chartCombined');
+  const series = [
+    {
+      name: 'Combined Positioning (σ)',
+      type: 'line',
+      data: zArr,
+      yAxisIndex: 0,
+      showSymbol: false,
+      lineStyle: { width: 2.2, color: '#A78BFA' },
+      areaStyle: {
+        color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+          { offset: 0, color: 'rgba(139,92,246,0.28)' },
+          { offset: 0.5, color: 'rgba(139,92,246,0.03)' },
+          { offset: 1, color: 'rgba(16,185,129,0.12)' },
+        ]),
+      },
+      markLine: {
+        silent: true,
+        symbol: 'none',
+        label: { color: '#8E9BB8', fontSize: 10, fontFamily: 'JetBrains Mono' },
+        data: [
+          { yAxis: 1.5, lineStyle: { color: '#F43F5E', type: 'dashed', width: 1.2 }, label: { formatter: '+1.5σ Crowded Long' } },
+          { yAxis: 1.25, lineStyle: { color: '#F59E0B', type: 'dotted', width: 1 }, label: { formatter: '+1.25σ Amber' } },
+          { yAxis: 0, lineStyle: { color: '#475569', type: 'solid', width: 1 }, label: { show: false } },
+          { yAxis: -1.5, lineStyle: { color: '#10B981', type: 'dashed', width: 1.2 }, label: { formatter: '−1.5σ Crowded Short' } },
+        ],
+      },
+      markArea: {
+        silent: true,
+        data: [
+          [{ yAxis: 1.5, itemStyle: { color: 'rgba(244,63,94,0.08)' } }, { yAxis: 3.5 }],
+          [{ yAxis: -3.5, itemStyle: { color: 'rgba(16,185,129,0.08)' } }, { yAxis: -1.5 }],
+        ],
+      },
+    },
+  ];
+  if (state.showSpx) {
+    series.push({
+      name: 'S&P 500 (RHS)',
+      type: 'line',
+      data: spxArr,
+      yAxisIndex: 1,
+      showSymbol: false,
+      lineStyle: { width: 1.5, color: 'rgba(148,163,184,0.55)' },
+    });
+  }
+
+  chart.setOption({
+    backgroundColor: 'transparent',
+    tooltip: {
+      trigger: 'axis',
+      backgroundColor: '#0F1422',
+      borderColor: '#334066',
+      textStyle: { color: '#EEF2FF', fontSize: 12, fontFamily: 'JetBrains Mono' },
+      formatter: params => {
+        if (!params.length) return '';
+        const localIdx = params[0].dataIndex;
+        const absIdx = sIdx + localIdx;
+        const dt = ts.dates[absIdx];
+        const z = ts.combined[state.zmode][absIdx];
+        const spx = ts.spx[absIdx];
+        const vix = ts.vix[absIdx];
+        let html = `<div style="font-weight:700;margin-bottom:5px;color:#A78BFA">${dt}</div>`;
+        html += `<div>Combined: <strong style="color:${zColor(z)}">${fmtSigned(z, 2, 'σ')}</strong> · SPX: <strong>${fmtNum(spx, 1)}</strong> · VIX: ${fmtNum(vix, 1)}</div>`;
+        html += `<div style="margin-top:5px;padding-top:5px;border-top:1px solid #222C45;font-size:11px;color:#CBD5E1">`;
+        DATA.cohorts.forEach(c => {
+          const cv = ts.cohorts[c.id][state.zmode][absIdx];
+          html += `<div><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:${c.color};margin-right:5px"></span>${c.short_name}: <strong>${fmtSigned(cv, 2, 'σ')}</strong></div>`;
+        });
+        html += `</div>`;
+        return html;
+      },
+    },
+    grid: { left: 50, right: state.showSpx ? 62 : 24, top: 22, bottom: 58 },
+    xAxis: { type: 'category', data: dates, axisLine: { lineStyle: { color: '#222C45' } }, axisLabel: { color: '#8E9BB8', fontSize: 11 } },
+    yAxis: [
+      { type: 'value', min: -3.2, max: 3.2, axisLabel: { color: '#8E9BB8', formatter: v => `${v > 0 ? '+' : ''}${v.toFixed(1)}σ`, fontFamily: 'JetBrains Mono', fontSize: 11 }, splitLine: { lineStyle: { color: 'rgba(34,44,69,0.55)' } } },
+      { type: 'value', show: state.showSpx, scale: true, axisLabel: { color: '#64748B', fontSize: 10.5, fontFamily: 'JetBrains Mono' }, splitLine: { show: false } },
+    ],
+    dataZoom: [
+      { type: 'inside' },
+      { type: 'slider', height: 22, bottom: 8, borderColor: '#222C45', backgroundColor: '#0D111E', fillerColor: 'rgba(139,92,246,0.2)', textStyle: { color: '#8E9BB8' } },
+    ],
+    series,
+  }, true);
+
+  // Horizontal cohort bar chart
+  const barChart = getChart('chartCohortBar');
+  const sorted = [...DATA.cohorts].sort((a, b) => (a[state.zmode] || 0) - (b[state.zmode] || 0));
+  barChart.setOption({
+    backgroundColor: 'transparent',
+    tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, backgroundColor: '#0F1422', borderColor: '#334066', textStyle: { color: '#EEF2FF', fontFamily: 'JetBrains Mono', fontSize: 12 } },
+    grid: { left: 118, right: 34, top: 14, bottom: 26 },
+    xAxis: { type: 'value', min: -3, max: 3, axisLabel: { color: '#8E9BB8', formatter: v => `${v > 0 ? '+' : ''}${v}σ`, fontFamily: 'JetBrains Mono', fontSize: 10.5 }, splitLine: { lineStyle: { color: 'rgba(34,44,69,0.55)' } } },
+    yAxis: { type: 'category', data: sorted.map(c => c.short_name), axisLine: { lineStyle: { color: '#222C45' } }, axisLabel: { color: '#E2E8F0', fontSize: 11.5 } },
+    series: [{
+      type: 'bar',
+      barWidth: 18,
+      data: sorted.map(c => ({
+        value: c[state.zmode],
+        itemStyle: { color: c.color, borderRadius: (c[state.zmode] || 0) >= 0 ? [0, 4, 4, 0] : [4, 0, 0, 4] },
+      })),
+      label: { show: true, position: 'outside', color: '#EEF2FF', fontFamily: 'JetBrains Mono', fontSize: 11, formatter: p => fmtSigned(p.value, 2, 'σ') },
+      markLine: {
+        silent: true, symbol: 'none',
+        data: [
+          { xAxis: 1.5, lineStyle: { color: '#F43F5E', type: 'dashed' } },
+          { xAxis: -1.5, lineStyle: { color: '#10B981', type: 'dashed' } },
+        ],
+      },
+    }],
+  }, true);
+
+  // Summary table
+  const tbl = document.getElementById('tblCohortSummary');
+  tbl.innerHTML = `
+    <thead><tr><th>Investor Cohort</th><th class="num">Weight</th><th class="num">Z-Score</th><th class="num">1M Δσ</th><th class="num">Pct</th><th>Status</th></tr></thead>
+    <tbody>
+      ${DATA.cohorts.map(c => `
+        <tr>
+          <td><span class="cohort-dot" style="background:${c.color}"></span><strong>${c.short_name}</strong></td>
+          <td class="num">${c.weight_pct}%</td>
+          <td class="num" style="color:${zColor(c[state.zmode])};font-weight:700">${fmtSigned(c[state.zmode], 2, 'σ')}</td>
+          <td class="num ${(c.change_1m||0)>=0?'pos':'neg'}">${fmtSigned(c.change_1m, 2, 'σ')}</td>
+          <td class="num">${c.percentile}th</td>
+          <td><span class="badge ${regimeBadgeClass(c.regime)}">${c.status_label}</span></td>
+        </tr>
+      `).join('')}
+    </tbody>
+  `;
+}
+
+function renderCohortsView() {
+  const ts = DATA.timeseries;
+  const [sIdx, eIdx] = getSliceIndices(ts.dates, state.lookback);
+  const dates = ts.dates.slice(sIdx, eIdx);
+
+  const chart = getChart('chartDisaggLines');
+  chart.setOption({
+    backgroundColor: 'transparent',
+    tooltip: { trigger: 'axis', backgroundColor: '#0F1422', borderColor: '#334066', textStyle: { color: '#EEF2FF', fontSize: 11.5, fontFamily: 'JetBrains Mono' } },
+    legend: { top: 0, textStyle: { color: '#CBD5E1', fontSize: 11.5 } },
+    grid: { left: 48, right: 20, top: 38, bottom: 52 },
+    xAxis: { type: 'category', data: dates, axisLine: { lineStyle: { color: '#222C45' } }, axisLabel: { color: '#8E9BB8', fontSize: 11 } },
+    yAxis: { type: 'value', min: -3.2, max: 3.2, axisLabel: { color: '#8E9BB8', formatter: v => `${v > 0 ? '+' : ''}${v}σ`, fontFamily: 'JetBrains Mono', fontSize: 11 }, splitLine: { lineStyle: { color: 'rgba(34,44,69,0.55)' } } },
+    dataZoom: [{ type: 'inside' }, { type: 'slider', height: 20, bottom: 6, borderColor: '#222C45', backgroundColor: '#0D111E', fillerColor: 'rgba(139,92,246,0.2)', textStyle: { color: '#8E9BB8' } }],
+    series: DATA.cohorts.map(c => ({
+      name: c.short_name,
+      type: 'line',
+      showSymbol: false,
+      lineStyle: { width: 1.8, color: c.color },
+      itemStyle: { color: c.color },
+      data: ts.cohorts[c.id][state.zmode].slice(sIdx, eIdx),
+    })),
+  }, true);
+
+  document.getElementById('cohortCards').innerHTML = DATA.cohorts.map(c => `
+    <div class="cohort-card">
+      <div class="cohort-top">
+        <div>
+          <div style="font-weight:700;color:#FFF;font-size:13px"><span class="cohort-dot" style="background:${c.color}"></span>${c.name}</div>
+          <div style="font-size:11px;color:var(--muted);margin-top:2px">${c.investor_category} · ${c.investor_type} · Wt ${c.weight_pct}%</div>
+        </div>
+        <div style="font-family:var(--mono);font-size:17px;font-weight:700;color:${zColor(c[state.zmode])}">${fmtSigned(c[state.zmode], 2, 'σ')}</div>
+      </div>
+      <div style="font-size:11.5px;color:#CBD5E1">${c.description}</div>
+      <div>
+        <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-bottom:4px;font-family:var(--mono)">
+          <span>Percentile: ${c.percentile}th</span>
+          <span>1M Δσ: ${fmtSigned(c.change_1m, 2, 'σ')}</span>
+        </div>
+        <div class="pct-bar-track"><div class="pct-bar-fill" style="width:${c.percentile}%;background:${c.color}"></div></div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderSystematicView() {
+  const sc = DATA.systematic_scenarios;
+  const scChart = getChart('chartSysScenarios');
+  scChart.setOption({
+    backgroundColor: 'transparent',
+    tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, backgroundColor: '#0F1422', borderColor: '#334066', textStyle: { color: '#EEF2FF', fontFamily: 'JetBrains Mono', fontSize: 11.5 } },
+    legend: { top: 0, textStyle: { color: '#CBD5E1', fontSize: 11.5 } },
+    grid: { left: 48, right: 20, top: 34, bottom: 28 },
+    xAxis: { type: 'category', data: sc.map(s => s.scenario), axisLine: { lineStyle: { color: '#222C45' } }, axisLabel: { color: '#CBD5E1', fontSize: 11 } },
+    yAxis: { type: 'value', axisLabel: { color: '#8E9BB8', formatter: v => `$${v}B`, fontFamily: 'JetBrains Mono', fontSize: 11 }, splitLine: { lineStyle: { color: 'rgba(34,44,69,0.55)' } } },
+    series: [
+      { name: 'CTA Flow ($B)', type: 'bar', stack: 'tot', data: sc.map(s => s.cta_flow_usd_bn), itemStyle: { color: '#8B5CF6' } },
+      { name: 'Vol-Control Flow ($B)', type: 'bar', stack: 'tot', data: sc.map(s => s.vc_flow_usd_bn), itemStyle: { color: '#06B6D4' } },
+    ],
+  }, true);
+
+  document.getElementById('tblScenarios').innerHTML = `
+    <thead><tr><th>5D SPX Scenario</th><th class="num">CTA New %</th><th class="num">CTA Flow ($B)</th><th class="num">VC New %</th><th class="num">VC Flow ($B)</th><th class="num">Total ($B)</th></tr></thead>
+    <tbody>
+      ${sc.map(s => `
+        <tr>
+          <td><strong>${s.scenario}</strong></td>
+          <td class="num">${fmtSigned(s.cta_new_pct_aum, 1, '%')}</td>
+          <td class="num ${s.cta_flow_usd_bn>=0?'pos':'neg'}">${fmtSigned(s.cta_flow_usd_bn, 1)}</td>
+          <td class="num">${fmtNum(s.vc_new_pct_aum, 1, '%')}</td>
+          <td class="num ${s.vc_flow_usd_bn>=0?'pos':'neg'}">${fmtSigned(s.vc_flow_usd_bn, 1)}</td>
+          <td class="num ${s.total_systematic_flow_usd_bn>=0?'pos':'neg'}" style="font-weight:700">${fmtSigned(s.total_systematic_flow_usd_bn, 1)}</td>
+        </tr>
+      `).join('')}
+    </tbody>
+  `;
+
+  // Historical systematic allocations
+  const ts = DATA.timeseries;
+  const [sIdx, eIdx] = getSliceIndices(ts.dates, state.lookback);
+  const allocChart = getChart('chartSysAlloc');
+  allocChart.setOption({
+    backgroundColor: 'transparent',
+    tooltip: { trigger: 'axis', backgroundColor: '#0F1422', borderColor: '#334066', textStyle: { color: '#EEF2FF', fontFamily: 'JetBrains Mono', fontSize: 11.5 } },
+    legend: { top: 0, textStyle: { color: '#CBD5E1', fontSize: 11.5 } },
+    grid: { left: 52, right: 20, top: 34, bottom: 28 },
+    xAxis: { type: 'category', data: ts.dates.slice(sIdx, eIdx), axisLine: { lineStyle: { color: '#222C45' } }, axisLabel: { color: '#8E9BB8', fontSize: 11 } },
+    yAxis: { type: 'value', axisLabel: { color: '#8E9BB8', formatter: v => `${v}%`, fontFamily: 'JetBrains Mono', fontSize: 11 }, splitLine: { lineStyle: { color: 'rgba(34,44,69,0.55)' } } },
+    series: [
+      { name: 'CTA US Equity (% AUM)', type: 'line', showSymbol: false, lineStyle: { width: 2, color: '#8B5CF6' }, data: ts.systematic_alloc.cta_pct_aum.slice(sIdx, eIdx) },
+      { name: '10% Vol-Control (% AUM)', type: 'line', showSymbol: false, lineStyle: { width: 2, color: '#06B6D4' }, data: ts.systematic_alloc.vol_ctrl_pct.slice(sIdx, eIdx) },
+      { name: 'Risk Parity Equity (% AUM)', type: 'line', showSymbol: false, lineStyle: { width: 1.6, color: '#10B981', type: 'dashed' }, data: ts.systematic_alloc.risk_parity_pct.slice(sIdx, eIdx) },
+    ],
+  }, true);
+
+  // CFTC Weekly Spec Flow Decomposition
+  const cf = DATA.cftc_weekly_flows;
+  const cfChart = getChart('chartCftcFlows');
+  cfChart.setOption({
+    backgroundColor: 'transparent',
+    tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, backgroundColor: '#0F1422', borderColor: '#334066', textStyle: { color: '#EEF2FF', fontFamily: 'JetBrains Mono', fontSize: 11.5 } },
+    legend: { top: 0, textStyle: { color: '#CBD5E1', fontSize: 11.5 } },
+    grid: { left: 48, right: 20, top: 34, bottom: 28 },
+    xAxis: { type: 'category', data: cf.map(r => r.date), axisLine: { lineStyle: { color: '#222C45' } }, axisLabel: { color: '#8E9BB8', fontSize: 10.5 } },
+    yAxis: { type: 'value', axisLabel: { color: '#8E9BB8', formatter: v => `${v}%`, fontFamily: 'JetBrains Mono', fontSize: 11 }, splitLine: { lineStyle: { color: 'rgba(34,44,69,0.55)' } } },
+    series: [
+      { name: 'New Long', type: 'bar', stack: 'flow', data: cf.map(r => r.new_long), itemStyle: { color: '#10B981' } },
+      { name: 'Closed Short', type: 'bar', stack: 'flow', data: cf.map(r => r.closed_short), itemStyle: { color: '#38BDF8' } },
+      { name: 'Closed Long', type: 'bar', stack: 'flow', data: cf.map(r => r.closed_long), itemStyle: { color: '#F59E0B' } },
+      { name: 'New Short', type: 'bar', stack: 'flow', data: cf.map(r => r.new_short), itemStyle: { color: '#F43F5E' } },
+      { name: 'Net Flow (% OI)', type: 'line', showSymbol: false, lineStyle: { width: 2, color: '#FFFFFF' }, data: cf.map(r => r.net_flow) },
+    ],
+  }, true);
+}
+
+function buildSparklineSvg(vals, color) {
+  if (!vals || vals.length < 2) return '';
+  const w = 200, h = 34;
+  const min = Math.min(-2, ...vals), max = Math.max(2, ...vals);
+  const rng = (max - min) || 1;
+  const pts = vals.map((v, i) => {
+    const x = (i / (vals.length - 1)) * w;
+    const y = h - ((v - min) / rng) * (h - 6) - 3;
+    return `${x.toFixed(1)},${y.toFixed(1)}`;
+  }).join(' ');
+  const y0 = h - ((0 - min) / rng) * (h - 6) - 3;
+  return `<svg class="spark-svg" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none">
+    <line x1="0" y1="${y0.toFixed(1)}" x2="${w}" y2="${y0.toFixed(1)}" stroke="#334066" stroke-dasharray="3,3" stroke-width="1"/>
+    <polyline fill="none" stroke="${color}" stroke-width="1.8" points="${pts}"/>
+  </svg>`;
+}
+
+function renderSectorsView() {
+  let rows = DATA.sector_crowding;
+  if (state.sectorFilter === 'Factor / Style' || state.sectorFilter === 'Sector') {
+    rows = rows.filter(r => r.group === state.sectorFilter);
+  } else if (state.sectorFilter === 'EXTREME') {
+    rows = rows.filter(r => r.regime !== 'NEUTRAL');
+  }
+
+  const groups = ['Factor / Style', 'Sector'].filter(g => rows.some(r => r.group === g));
+  document.getElementById('sectorDotPlot').innerHTML = groups.map(g => {
+    const sub = rows.filter(r => r.group === g);
+    return `
+      <div>
+        <div class="dotplot-group-title">${g}</div>
+        ${sub.map(r => `
+          <div class="dotplot-row">
+            <div><strong style="color:#FFF">${r.name}</strong> <span style="color:var(--dim);font-family:var(--mono);font-size:11px">${r.ticker}</span></div>
+            <div class="dotplot-track">
+              <div class="dotplot-mid"></div>
+              <div class="dotplot-dot" style="left:${r.percentile}%;background:${zColor(r.z_score)}" title="${r.name}: ${r.percentile}th pct (${fmtSigned(r.z_score, 2, 'σ')})"></div>
+            </div>
+            <div class="num" style="font-size:11.5px"><strong style="color:${zColor(r.z_score)}">${r.percentile}th</strong> <span style="color:var(--muted)">(${fmtSigned(r.z_score, 1)})</span></div>
+          </div>
+        `).join('')}
+      </div>
+    `;
+  }).join('') || '<div style="color:var(--muted)">No sleeves match the selected filter.</div>';
+
+  document.getElementById('sectorCardGrid').innerHTML = rows.map(r => `
+    <div class="sector-card">
+      <div style="display:flex;justify-content:space-between;align-items:baseline">
+        <div><strong style="color:#FFF">${r.ticker}</strong> <span style="color:var(--muted);font-size:11.5px">${r.name}</span></div>
+        <div style="font-family:var(--mono);font-weight:700;color:${zColor(r.z_score)}">${fmtSigned(r.z_score, 2, 'σ')}</div>
+      </div>
+      <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-top:4px;font-family:var(--mono)">
+        <span>${r.percentile}th pct</span>
+        <span class="${r.change_1m>=0?'pos':'neg'}">1M Δ: ${fmtSigned(r.change_1m, 2)}</span>
+        <span class="${r.ret_1m_pct>=0?'pos':'neg'}">Px: ${fmtSigned(r.ret_1m_pct, 1, '%')}</span>
+      </div>
+      ${buildSparklineSvg(r.sparkline, zColor(r.z_score))}
+    </div>
+  `).join('');
+}
+
+function renderBacktestView() {
+  const fr = DATA.forward_risk;
+  const frChart = getChart('chartFwdRisk');
+  frChart.setOption({
+    backgroundColor: 'transparent',
+    tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, backgroundColor: '#0F1422', borderColor: '#334066', textStyle: { color: '#EEF2FF', fontFamily: 'JetBrains Mono', fontSize: 11.5 } },
+    legend: { top: 0, textStyle: { color: '#CBD5E1', fontSize: 11.5 } },
+    grid: { left: 48, right: 20, top: 34, bottom: 44 },
+    xAxis: { type: 'category', data: fr.map(b => b.label.split(' (')[0]), axisLine: { lineStyle: { color: '#222C45' } }, axisLabel: { color: '#CBD5E1', fontSize: 10.5, interval: 0 } },
+    yAxis: { type: 'value', axisLabel: { color: '#8E9BB8', formatter: v => `${v}%`, fontFamily: 'JetBrains Mono', fontSize: 11 }, splitLine: { lineStyle: { color: 'rgba(34,44,69,0.55)' } } },
+    series: [
+      { name: 'Median 3M Ret (%)', type: 'bar', data: fr.map(b => b.median_3m_pct), itemStyle: { color: '#8B5CF6' } },
+      { name: '10th Pct Left-Tail 3M (%)', type: 'bar', data: fr.map(b => b.p10_3m_pct), itemStyle: { color: '#F43F5E' } },
+      { name: 'Avg 3M Max Pullback (%)', type: 'bar', data: fr.map(b => b.avg_3m_trough_dd_pct), itemStyle: { color: '#F59E0B' } },
+    ],
+  }, true);
+
+  document.getElementById('tblFwdRisk').innerHTML = `
+    <thead><tr><th>PIT Bucket</th><th class="num">Days</th><th class="num">Med 1M</th><th class="num">P10 1M</th><th class="num">Med 3M</th><th class="num">P10 3M</th><th class="num">3M Hit%</th></tr></thead>
+    <tbody>
+      ${fr.map(b => `
+        <tr>
+          <td><strong>${b.label}</strong></td>
+          <td class="num">${b.days_3m}</td>
+          <td class="num ${(b.median_1m_pct||0)>=0?'pos':'neg'}">${fmtSigned(b.median_1m_pct, 2, '%')}</td>
+          <td class="num neg">${fmtSigned(b.p10_1m_pct, 2, '%')}</td>
+          <td class="num ${(b.median_3m_pct||0)>=0?'pos':'neg'}">${fmtSigned(b.median_3m_pct, 2, '%')}</td>
+          <td class="num neg">${fmtSigned(b.p10_3m_pct, 2, '%')}</td>
+          <td class="num">${fmtNum(b.hit_rate_3m_pct, 1, '%')}</td>
+        </tr>
+      `).join('')}
+    </tbody>
+  `;
+
+  // Backtest equity & drawdown chart
+  const bt = DATA.backtest;
+  const btChart = getChart('chartBacktest');
+  btChart.setOption({
+    backgroundColor: 'transparent',
+    tooltip: { trigger: 'axis', backgroundColor: '#0F1422', borderColor: '#334066', textStyle: { color: '#EEF2FF', fontFamily: 'JetBrains Mono', fontSize: 11.5 } },
+    legend: { top: 0, textStyle: { color: '#CBD5E1', fontSize: 11.5 } },
+    grid: [
+      { left: 56, right: 24, top: 36, height: '54%' },
+      { left: 56, right: 24, top: '70%', height: '18%' },
+    ],
+    xAxis: [
+      { type: 'category', data: bt.dates, gridIndex: 0, axisLine: { lineStyle: { color: '#222C45' } }, axisLabel: { show: false } },
+      { type: 'category', data: bt.dates, gridIndex: 1, axisLine: { lineStyle: { color: '#222C45' } }, axisLabel: { color: '#8E9BB8', fontSize: 10.5 } },
+    ],
+    yAxis: [
+      { type: 'log', gridIndex: 0, axisLabel: { color: '#8E9BB8', fontFamily: 'JetBrains Mono', fontSize: 10.5 }, splitLine: { lineStyle: { color: 'rgba(34,44,69,0.55)' } } },
+      { type: 'value', gridIndex: 1, max: 0, axisLabel: { color: '#8E9BB8', formatter: v => `${v}%`, fontFamily: 'JetBrains Mono', fontSize: 10 }, splitLine: { lineStyle: { color: 'rgba(34,44,69,0.45)' } } },
+    ],
+    series: [
+      {
+        name: 'Tactical PIT Overlay (Net 5bps)', type: 'line', xAxisIndex: 0, yAxisIndex: 0, showSymbol: false,
+        lineStyle: { width: 2.2, color: '#8B5CF6' }, data: bt.strat_equity,
+        markLine: { silent: true, symbol: 'none', lineStyle: { color: '#F59E0B', type: 'dashed' }, label: { formatter: `70/30 OOS Split (${bt.split_date})`, color: '#F59E0B', fontSize: 10 }, data: [{ xAxis: bt.split_date }] },
+      },
+      { name: 'SPY Buy & Hold (100%)', type: 'line', xAxisIndex: 0, yAxisIndex: 0, showSymbol: false, lineStyle: { width: 1.6, color: '#94A3B8' }, data: bt.bench_equity },
+      { name: 'Tactical Drawdown (%)', type: 'line', xAxisIndex: 1, yAxisIndex: 1, showSymbol: false, lineStyle: { width: 1.4, color: '#8B5CF6' }, areaStyle: { color: 'rgba(139,92,246,0.22)' }, data: bt.strat_dd_pct },
+      { name: 'SPY Drawdown (%)', type: 'line', xAxisIndex: 1, yAxisIndex: 1, showSymbol: false, lineStyle: { width: 1.2, color: '#F43F5E' }, data: bt.bench_dd_pct },
+    ],
+  }, true);
+
+  // Metrics table
+  const cols = [
+    ['Full Sample', bt.metrics_full],
+    ['In-Sample (70%)', bt.metrics_is],
+    ['Out-of-Sample (30%)', bt.metrics_oos],
+  ];
+  const rowsSpec = [
+    ['Period', m => `${m.start_date} → ${m.end_date}`],
+    ['CAGR (Tactical / SPY)', m => `<strong>${m.strategy_cagr_pct}%</strong> / ${m.benchmark_cagr_pct}%`],
+    ['Volatility (Tactical / SPY)', m => `${m.strategy_vol_pct}% / ${m.benchmark_vol_pct}%`],
+    ['Sharpe (Tactical / SPY)', m => `<strong>${m.strategy_sharpe}</strong> / ${m.benchmark_sharpe}`],
+    ['Sortino Ratio', m => `${m.strategy_sortino}`],
+    ['Max Drawdown (Tactical / SPY)', m => `<span class="pos">${m.strategy_max_dd_pct}%</span> / <span class="neg">${m.benchmark_max_dd_pct}%</span>`],
+    ['Calmar Ratio (Tactical / SPY)', m => `<strong>${m.strategy_calmar}</strong> / ${m.benchmark_calmar}`],
+    ['1M 5% Left-Tail CVaR', m => `${m.strategy_cvar5_1m_pct}% / ${m.benchmark_cvar5_1m_pct}%`],
+    ['Avg Equity Weight / Turnover', m => `${m.avg_equity_weight_pct}% / ${m.annual_turnover_x}x`],
+  ];
+  document.getElementById('tblBtMetrics').innerHTML = `
+    <thead><tr><th>Metric</th>${cols.map(c => `<th class="num">${c[0]}</th>`).join('')}</tr></thead>
+    <tbody>
+      ${rowsSpec.map(([lbl, fn]) => `<tr><td>${lbl}</td>${cols.map(([, m]) => `<td class="num">${fn(m)}</td>`).join('')}</tr>`).join('')}
+    </tbody>
+  `;
+
+  document.getElementById('ledgerSub').textContent = `Showing latest ${bt.rebalance_ledger.length} of ${bt.total_rebalances} total causal rebalances`;
+  document.getElementById('tblLedger').innerHTML = `
+    <thead><tr><th>Date</th><th class="num">SPX</th><th class="num">PIT Z</th><th class="num">Weight</th><th>Tactical Tier</th></tr></thead>
+    <tbody>
+      ${bt.rebalance_ledger.map(r => `
+        <tr>
+          <td style="font-family:var(--mono)">${r.date}</td>
+          <td class="num">${fmtNum(r.spx, 1)}</td>
+          <td class="num" style="color:${zColor(r.z_pit)}">${fmtSigned(r.z_pit, 2, 'σ')}</td>
+          <td class="num">${r.prev_weight_pct}% → <strong>${r.new_weight_pct}%</strong></td>
+          <td>${r.tier}</td>
+        </tr>
+      `).join('')}
+    </tbody>
+  `;
+}
+
+function renderMethodologyView() {
+  const src = DATA.meta.sources || {};
+  document.getElementById('auditGrid').innerHTML = `
+    <div class="card" style="margin:0">
+      <div class="card-title" style="margin-bottom:8px">Live Public Data Sources &amp; Coverage</div>
+      <table class="data-table">
+        <tr><td>Yahoo Finance Daily Equities &amp; ETFs</td><td class="num">${src.yahoo_loaded || '--'} tickers (${src.calendar_start || '--'} → ${src.as_of_date || '--'})</td></tr>
+        <tr><td>CFTC TFF Futures (ES / NQ / RTY)</td><td class="num">${src.cftc_weeks || '--'} wks (last ${src.cftc_last_report_date || '--'}, lag T+${src.cftc_lag_days}d)</td></tr>
+        <tr><td>CBOE Official Volatility (VIX/VIX3M/SKEW)</td><td class="num">Last date ${src.cboe_last_date || '--'}</td></tr>
+        <tr><td>FINRA Monthly Margin Statistics</td><td class="num">Last month ${src.finra_last_month || '--'} (lag T+${src.finra_lag_days}d)</td></tr>
+      </table>
+    </div>
+    <div class="card" style="margin:0">
+      <div class="card-title" style="margin-bottom:8px">Crowding Threshold &amp; Construction Spec</div>
+      <table class="data-table">
+        <tr><td>Combined Aggregation</td><td class="num">Volume-weighted capped (±3σ) → Unit-variance Z</td></tr>
+        <tr><td>Crowded Long / Amber Warning</td><td class="num neg">≥ +1.50σ / ≥ +1.25σ</td></tr>
+        <tr><td>Crowded Short / Amber Watch</td><td class="num pos">≤ −1.50σ / ≤ −1.25σ</td></tr>
+        <tr><td>Backtest Friction &amp; Causality</td><td class="num">${DATA.meta.tx_cost_bps} bps one-way · Strict Expanding PIT</td></tr>
+      </table>
+    </div>
+  `;
+
+  const hist = DATA.alert_history || [];
+  document.getElementById('tblAlertHistory').innerHTML = hist.length ? `
+    <thead><tr><th>Timestamp (HKT)</th><th>Type</th><th>Status</th><th>Subject</th></tr></thead>
+    <tbody>
+      ${hist.slice(0, 20).map(h => `
+        <tr>
+          <td style="font-family:var(--mono);font-size:11px">${h.timestamp_hkt || '--'}</td>
+          <td><span class="badge">${h.email_type || '--'}</span></td>
+          <td style="font-family:var(--mono)">${h.status || '--'}</td>
+          <td>${h.subject || '--'}</td>
+        </tr>
+      `).join('')}
+    </tbody>
+  ` : '<tbody><tr><td style="color:var(--muted)">No alerts or weekly briefings dispatched yet. Run <code>eq-pos weekly --mode dry-run</code> or <code>eq-pos alert --mode dry-run</code>.</td></tr></tbody>';
+}
+
+function renderActiveView() {
+  renderHeaderAndKpis();
+  const showControls = ['combined', 'cohorts', 'systematic'].includes(state.view);
+  document.getElementById('globalControls').style.display = showControls ? 'flex' : 'none';
+  if (state.view === 'combined') renderCombinedView();
+  if (state.view === 'cohorts') renderCohortsView();
+  if (state.view === 'systematic') renderSystematicView();
+  if (state.view === 'sectors') renderSectorsView();
+  if (state.view === 'backtest') renderBacktestView();
+  if (state.view === 'methodology') renderMethodologyView();
+  setTimeout(() => Object.values(state.charts).forEach(c => c && c.resize()), 40);
+}
+
+// Event bindings
+document.querySelectorAll('#navList .nav-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#navList .nav-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    state.view = btn.dataset.view;
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    document.getElementById(`view-${state.view}`).classList.add('active');
+    const titles = {
+      combined: 'US Equity Combined Positioning Indicator',
+      cohorts: 'Disaggregated Investor Cohort Positioning',
+      systematic: 'Systematic Flow Forecasts & CFTC Spec Decomposition',
+      sectors: 'US Equity Factor & Sector Crowding Grid',
+      backtest: 'Conditional Left-Tail Risk & Tactical PIT Backtest',
+      methodology: 'Methodology, Causal Lags & Data Audit',
+    };
+    document.getElementById('pageTitle').textContent = titles[state.view];
+    renderActiveView();
+  });
+});
+
+document.querySelectorAll('[data-lb]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-lb]').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    state.lookback = btn.dataset.lb;
+    renderActiveView();
+  });
+});
+
+document.querySelectorAll('[data-zmode]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-zmode]').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    state.zmode = btn.dataset.zmode;
+    renderActiveView();
+  });
+});
+
+document.getElementById('toggleSpxBtn').addEventListener('click', e => {
+  state.showSpx = !state.showSpx;
+  e.currentTarget.classList.toggle('active', state.showSpx);
+  renderActiveView();
+});
+
+document.querySelectorAll('#sectorFilterBar [data-sfilter]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#sectorFilterBar [data-sfilter]').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    state.sectorFilter = btn.dataset.sfilter;
+    renderSectorsView();
+  });
+});
+
+window.addEventListener('resize', () => Object.values(state.charts).forEach(c => c && c.resize()));
+renderActiveView();
+</script>
+</body>
+</html>

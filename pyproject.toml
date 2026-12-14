@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "us-equity-positioning"
+version = "0.1.0"
+description = "US Equity Positioning Tracker: Multi-Cohort Crowding Analytics, Systematic Flow Forecasts, and Causal PIT Backtesting"
+requires-python = ">=3.11"
+dependencies = [
+    "pandas>=2.2.0",
+    "numpy>=1.26.0",
+    "scipy>=1.12.0",
+    "requests>=2.31.0",
+    "jinja2>=3.1.0",
+    "openpyxl>=3.1.0",
+    "yfinance>=0.2.50",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+]
+
+[project.scripts]
+eq-pos = "equity_positioning.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

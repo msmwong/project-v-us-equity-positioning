@@ -1,0 +1,95 @@
+name: Weekly US Equity Positioning Briefing (Monday 07:30 HKT)
+
+on:
+  schedule:
+    # Sunday 23:30 UTC = Monday 07:30 AM HKT (UTC+8)
+    - cron: '30 23 * * 0'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'Dispatch mode override (auto, dry-run, smtp)'
+        required: false
+        default: 'auto'
+        type: choice
+        options:
+          - auto
+          - dry-run
+          - smtp
+      force:
+        description: 'Bypass deduplication'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+concurrency:
+  group: us-equity-positioning-pipeline
+  cancel-in-progress: false
+
+jobs:
+  weekly-briefing:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip setuptools wheel
+          pip install -r requirements.txt
+          pip install --no-build-isolation --no-deps -e .
+
+      - name: Run full positioning pipeline
+        run: |
+          eq-pos -v run --refresh
+
+      - name: Render & dispatch weekly briefing email
+        env:
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASS: ${{ secrets.SMTP_PASS || secrets.GMAIL_APP_PASSWORD }}
+          ALERT_TO_EMAIL: ${{ secrets.ALERT_TO_EMAIL }}
+          INPUT_MODE: ${{ github.event.inputs.mode || 'auto' }}
+          INPUT_FORCE: ${{ github.event.inputs.force || 'false' }}
+        run: |
+          RECIPIENT="${ALERT_TO_EMAIL:-$SMTP_USER}"
+          if [ "$INPUT_MODE" = "auto" ]; then
+            if [ -n "$SMTP_USER" ] && [ -n "$SMTP_PASS" ] && [ -n "$RECIPIENT" ]; then
+              MODE="smtp"
+            else
+              echo "SMTP secrets not configured; falling back to --mode dry-run."
+              MODE="dry-run"
+            fi
+          else
+            MODE="$INPUT_MODE"
+          fi
+
+          EXTRA_FLAGS=""
+          if [ "$INPUT_FORCE" = "true" ]; then
+            EXTRA_FLAGS="--force"
+          fi
+
+          eq-pos weekly --mode "$MODE" --to "$RECIPIENT" $EXTRA_FLAGS
+
+      - name: Commit updated alert history state if changed
+        run: |
+          git config user.name "positioning-bot"
+          git config user.email "positioning-bot@users.noreply.github.com"
+          git add -f data/state/*.json 2>/dev/null || true
+          if git diff --staged --quiet; then
+            echo "No state changes to commit."
+          else
+            git commit -m "chore(weekly): record US equity positioning weekly briefing state [skip ci]"
+            git push
+          fi
