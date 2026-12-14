@@ -38,6 +38,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          ref: main
 
       - name: Set up Python 3.12
         uses: actions/setup-python@v5
@@ -97,7 +99,8 @@ jobs:
             echo "No state or dashboard changes to commit."
           else
             git commit -m "chore(daily): refresh US equity positioning dashboard & alert state [skip ci]"
-            git push
+            git pull --rebase -X ours origin main
+            git push origin main
           fi
 
       - name: Upload dashboard artifact for GitHub Pages

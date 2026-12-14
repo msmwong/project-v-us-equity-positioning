@@ -36,6 +36,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          ref: main
 
       - name: Set up Python 3.12
         uses: actions/setup-python@v5
@@ -91,5 +93,6 @@ jobs:
             echo "No state changes to commit."
           else
             git commit -m "chore(weekly): record US equity positioning weekly briefing state [skip ci]"
-            git push
+            git pull --rebase -X ours origin main
+            git push origin main
           fi
