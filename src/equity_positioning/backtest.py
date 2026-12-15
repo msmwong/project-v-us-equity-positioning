@@ -5,9 +5,12 @@ from __future__ import annotations
 
 import json
 import math
+import os
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Tuple
+from zoneinfo import ZoneInfo
 
 import numpy as np
 import pandas as pd
@@ -19,6 +22,7 @@ from equity_positioning.config import (
     CROWDED_LONG_THRESHOLD,
     CROWDED_SHORT_THRESHOLD,
     DASHBOARD_PAYLOAD_PATH,
+    DEFAULT_TIMEZONE,
     IS_OOS_SPLIT_RATIO,
     POSITIONING_CSV_PATH,
     TX_COST_BPS,
@@ -375,6 +379,9 @@ def build_and_save_payload(
         "meta": {
             "project": "US Equity Positioning Tracker",
             "as_of_date": latest_dt.strftime("%Y-%m-%d"),
+            "built_at_hkt": datetime.now(timezone.utc).astimezone(ZoneInfo(DEFAULT_TIMEZONE)).strftime("%Y-%m-%d %H:%M %Z"),
+            "github_repo": os.environ.get("GITHUB_REPOSITORY", "msmwong/project-v-us-equity-positioning"),
+            "workflow_file": "daily_positioning.yml",
             "history_start": dates_str[0],
             "trading_days": len(dates_str),
             "tx_cost_bps": TX_COST_BPS,

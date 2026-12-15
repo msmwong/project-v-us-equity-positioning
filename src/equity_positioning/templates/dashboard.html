@@ -274,6 +274,63 @@
   .signal-banner.neutral { background: var(--card); border-color: var(--border); color: var(--text); }
   .signal-banner-main { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
   .signal-banner-meta { font-family: var(--mono); font-size: 11.5px; color: var(--muted); }
+
+  @keyframes eqSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+  .spinning { animation: eqSpin 1s linear infinite; }
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(6,10,20,0.62); backdrop-filter: blur(4px);
+    display: none; align-items: center; justify-content: center; z-index: 9999; padding: 16px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal-card {
+    width: 100%; max-width: 510px; background: var(--card); border: 1px solid var(--border-bright);
+    border-radius: 14px; padding: 20px 22px; box-shadow: 0 20px 50px rgba(0,0,0,0.35);
+    display: flex; flex-direction: column; gap: 14px; color: var(--text);
+  }
+  .modal-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+  .modal-title { font-size: 16px; font-weight: 700; color: var(--text-strong); }
+  .modal-sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; font-family: var(--mono); }
+  .modal-close {
+    background: transparent; border: 1px solid var(--border); color: var(--muted);
+    width: 28px; height: 28px; border-radius: 8px; cursor: pointer; font-size: 16px; line-height: 1;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .modal-close:hover { border-color: var(--violet); color: var(--text-strong); }
+  .modal-status {
+    background: var(--bg-elev); border: 1px solid var(--border); border-radius: 10px;
+    padding: 11px 13px; font-size: 12px; color: var(--text-secondary); line-height: 1.5;
+  }
+  .modal-status a { color: var(--violet-soft); text-decoration: none; font-weight: 600; }
+  .modal-status a:hover { text-decoration: underline; }
+  .modal-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .btn-primary {
+    background: var(--violet); border: 1px solid var(--violet); color: #FFFFFF;
+    padding: 9px 14px; border-radius: 8px; font-family: var(--font); font-size: 12.5px; font-weight: 600;
+    cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+    text-decoration: none; transition: opacity 0.15s ease;
+  }
+  .btn-primary:hover { opacity: 0.92; }
+  .btn-primary:disabled { opacity: 0.55; cursor: not-allowed; }
+  .btn-secondary {
+    background: var(--bg-elev); border: 1px solid var(--border-bright); color: var(--text);
+    padding: 8px 13px; border-radius: 8px; font-family: var(--font); font-size: 12px; font-weight: 600;
+    cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    text-decoration: none; transition: border-color 0.15s ease;
+  }
+  .btn-secondary:hover { border-color: var(--violet); color: var(--text-strong); }
+  .token-box {
+    border-top: 1px solid var(--border); padding-top: 12px; font-size: 12px; color: var(--muted);
+  }
+  .token-box summary {
+    cursor: pointer; font-weight: 600; color: var(--text); list-style: none;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .token-box summary::-webkit-details-marker { display: none; }
+  .token-input {
+    width: 100%; background: var(--bg-elev); border: 1px solid var(--border-bright); color: var(--text);
+    padding: 8px 11px; border-radius: 8px; font-family: var(--mono); font-size: 12px; margin-top: 8px;
+  }
+  .token-input:focus { outline: none; border-color: var(--violet); }
 </style>
 </head>
 <body>
@@ -299,6 +356,7 @@
 
     <div class="sidebar-footer">
       <div>As-of: <span class="mono" id="sbAsOf">--</span></div>
+      <div>Built: <span class="mono" id="sbBuilt">--</span></div>
       <div>History: <span class="mono" id="sbStart">--</span></div>
       <div style="margin-top:6px;">CFTC Lag: <span class="mono">T+3d</span> · FINRA: <span class="mono">T+25d</span></div>
       <div style="margin-top:6px;color:var(--dim);">100% Free Public Data · Zero Look-Ahead PIT</div>
@@ -314,6 +372,10 @@
       <div class="topbar-meta">
         <span class="badge" id="revisionBadge">Revision: Restated (All)</span>
         <span class="badge" id="statusBadge">--</span>
+        <button class="theme-toggle" id="updateBtn" type="button" title="Update dashboard data on demand">
+          <svg id="updateBtnIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+          <span id="updateBtnLabel">Update Data</span>
+        </button>
         <button class="theme-toggle" id="themeToggleBtn" type="button" aria-label="Toggle light and dark theme"></button>
       </div>
     </header>
@@ -574,6 +636,51 @@
   </main>
 </div>
 
+<!-- On-Demand Data Refresh Modal -->
+<div class="modal-backdrop" id="updateModal" role="dialog" aria-modal="true" aria-labelledby="updateModalTitle">
+  <div class="modal-card">
+    <div class="modal-head">
+      <div>
+        <div class="modal-title" id="updateModalTitle">Update Dashboard On Demand</div>
+        <div class="modal-sub" id="updateModalSub">As of -- · Built --</div>
+      </div>
+      <button class="modal-close" id="updateModalClose" type="button" aria-label="Close">&times;</button>
+    </div>
+
+    <div class="modal-status" id="updateStatusBox">Checking latest GitHub Actions refresh status…</div>
+
+    <div class="modal-actions">
+      <button class="btn-primary" id="triggerWorkflowBtn" type="button" style="display:none;">
+        <span>&#8635;</span><span id="triggerWorkflowLbl">Trigger Live Refresh Now</span>
+      </button>
+      <a class="btn-primary" id="openActionsBtn" href="#" target="_blank" rel="noopener noreferrer">
+        <span>&#8599;</span><span>Run Workflow on GitHub</span>
+      </a>
+      <button class="btn-secondary" id="hardReloadBtn" type="button">
+        <span>&#8635;</span><span>Reload Latest Build</span>
+      </button>
+    </div>
+
+    <details class="token-box" id="tokenSetupDetails">
+      <summary>
+        <span>1-Click In-Dashboard Refresh Setup (Optional)</span>
+        <span class="badge neutral" id="tokenStatusBadge">Not Configured</span>
+      </summary>
+      <div style="margin-top:8px;line-height:1.55;">
+        To trigger refreshes directly from this button without opening GitHub, paste a
+        <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer" style="color:var(--violet-soft);font-weight:600;">Fine-Grained GitHub PAT</a>
+        scoped <strong>only</strong> to <code style="font-family:var(--mono);color:var(--text);">Actions: Read and write</code> on this repository.
+        Stored exclusively in your browser's <code style="font-family:var(--mono);color:var(--text);">localStorage</code> — never committed or shared.
+      </div>
+      <input class="token-input" id="ghTokenInput" type="password" placeholder="github_pat_..." autocomplete="off" spellcheck="false" />
+      <div class="modal-actions" style="margin-top:10px;">
+        <button class="btn-secondary" id="saveTokenBtn" type="button">Save Token Locally</button>
+        <button class="btn-secondary" id="clearTokenBtn" type="button" style="display:none;">Clear Saved Token</button>
+      </div>
+    </details>
+  </div>
+</div>
+
 <script>
 const DATA = __POSITIONING_DASHBOARD_DATA_JSON__;
 
@@ -694,6 +801,8 @@ function renderHeaderAndKpis() {
   const revLabels = { z_all: 'Revision: Restated (All)', z_pit: 'Revision: Point-in-Time (Causal)', z_5y: 'Window: 5Y Rolling', z_2y: 'Window: 2Y Rolling' };
 
   document.getElementById('sbAsOf').textContent = meta.as_of_date;
+  const sbBuilt = document.getElementById('sbBuilt');
+  if (sbBuilt) sbBuilt.textContent = meta.built_at_hkt || meta.as_of_date;
   document.getElementById('sbStart').textContent = meta.history_start;
   document.getElementById('navZBadge').textContent = fmtSigned(zVal, 2, 'σ');
   document.getElementById('topbarMeta').innerHTML =
@@ -1494,6 +1603,236 @@ document.querySelectorAll('#sectorFilterBar [data-sfilter]').forEach(btn => {
 document.getElementById('themeToggleBtn').addEventListener('click', () => {
   applyTheme(state.theme === 'light' ? 'dark' : 'light');
 });
+
+// On-Demand Dashboard Update Controller (GitHub Actions dispatch + live status polling)
+(function initOnDemandUpdate() {
+  const TOKEN_KEY = 'eq_pos_gh_pat';
+  const repo = (DATA.meta && DATA.meta.github_repo) || 'msmwong/project-v-us-equity-positioning';
+  const wfFile = (DATA.meta && DATA.meta.workflow_file) || 'daily_positioning.yml';
+  const actionsPageUrl = `https://github.com/${repo}/actions/workflows/${wfFile}`;
+  const runsApiUrl = `https://api.github.com/repos/${repo}/actions/workflows/${wfFile}/runs?per_page=3`;
+  const dispatchApiUrl = `https://api.github.com/repos/${repo}/actions/workflows/${wfFile}/dispatches`;
+
+  const modal = document.getElementById('updateModal');
+  const updateBtn = document.getElementById('updateBtn');
+  const updateBtnIcon = document.getElementById('updateBtnIcon');
+  const updateBtnLabel = document.getElementById('updateBtnLabel');
+  const modalSub = document.getElementById('updateModalSub');
+  const statusBox = document.getElementById('updateStatusBox');
+  const triggerBtn = document.getElementById('triggerWorkflowBtn');
+  const triggerLbl = document.getElementById('triggerWorkflowLbl');
+  const openActionsBtn = document.getElementById('openActionsBtn');
+  const hardReloadBtn = document.getElementById('hardReloadBtn');
+  const tokenDetails = document.getElementById('tokenSetupDetails');
+  const tokenBadge = document.getElementById('tokenStatusBadge');
+  const tokenInput = document.getElementById('ghTokenInput');
+  const saveTokenBtn = document.getElementById('saveTokenBtn');
+  const clearTokenBtn = document.getElementById('clearTokenBtn');
+
+  let pollTimer = null;
+  let isDispatching = false;
+
+  const getToken = () => {
+    try { return (localStorage.getItem(TOKEN_KEY) || '').trim(); } catch (e) { return ''; }
+  };
+  const setToken = (val) => {
+    try {
+      if (val) localStorage.setItem(TOKEN_KEY, val);
+      else localStorage.removeItem(TOKEN_KEY);
+    } catch (e) {}
+  };
+
+  openActionsBtn.href = actionsPageUrl;
+  modalSub.textContent = `Data as of ${DATA.meta.as_of_date} · Built ${DATA.meta.built_at_hkt || DATA.meta.as_of_date}`;
+
+  function syncTokenUI() {
+    const hasTok = Boolean(getToken());
+    triggerBtn.style.display = hasTok ? 'inline-flex' : 'none';
+    openActionsBtn.className = hasTok ? 'btn-secondary' : 'btn-primary';
+    clearTokenBtn.style.display = hasTok ? 'inline-flex' : 'none';
+    tokenBadge.className = hasTok ? 'badge crowded-short' : 'badge neutral';
+    tokenBadge.textContent = hasTok ? '1-Click Ready' : 'Not Configured';
+    if (!hasTok) tokenDetails.open = true;
+    else tokenDetails.open = false;
+  }
+
+  function setBusyUI(busy, label) {
+    isDispatching = busy;
+    triggerBtn.disabled = busy;
+    updateBtnIcon.classList.toggle('spinning', busy);
+    updateBtnLabel.textContent = busy ? (label || 'Updating…') : 'Update Data';
+    triggerLbl.textContent = busy ? (label || 'Updating…') : 'Trigger Live Refresh Now';
+  }
+
+  function apiHeaders(withJson) {
+    const h = { Accept: 'application/vnd.github+json' };
+    const tok = getToken();
+    if (tok) h.Authorization = `Bearer ${tok}`;
+    if (withJson) h['Content-Type'] = 'application/json';
+    return h;
+  }
+
+  function fmtRelTime(isoStr) {
+    if (!isoStr) return '--';
+    const d = new Date(isoStr);
+    if (isNaN(d.getTime())) return isoStr;
+    const mins = Math.max(0, Math.round((Date.now() - d.getTime()) / 60000));
+    if (mins < 1) return 'just now';
+    if (mins < 60) return `${mins}m ago`;
+    const hrs = Math.round(mins / 60);
+    if (hrs < 48) return `${hrs}h ago`;
+    return d.toISOString().slice(0, 16).replace('T', ' ') + ' UTC';
+  }
+
+  async function fetchLatestRun() {
+    statusBox.textContent = 'Checking latest GitHub Actions refresh status…';
+    try {
+      const resp = await fetch(runsApiUrl, { headers: apiHeaders(false), cache: 'no-store' });
+      if (resp.status === 403 || resp.status === 429) {
+        statusBox.innerHTML = `GitHub API unauthenticated rate limit reached. Click <strong>Run Workflow on GitHub</strong> above, or save a browser-local GitHub PAT below for 1-click updates.`;
+        return null;
+      }
+      if (!resp.ok) {
+        statusBox.innerHTML = `Could not query workflow status (HTTP ${resp.status}). You can still trigger refreshes directly on <a href="${actionsPageUrl}" target="_blank" rel="noopener noreferrer">GitHub Actions</a>.`;
+        return null;
+      }
+      const data = await resp.json();
+      const run = (data.workflow_runs || [])[0];
+      if (!run) {
+        statusBox.textContent = 'No workflow runs found yet.';
+        return null;
+      }
+      const st = run.status === 'completed' ? (run.conclusion || 'completed') : run.status;
+      const tone = st === 'success' ? 'var(--green)' : (st === 'failure' ? 'var(--red)' : 'var(--amber)');
+      statusBox.innerHTML =
+        `Latest refresh run: <strong style="color:${tone};text-transform:uppercase">${st}</strong> ` +
+        `(${fmtRelTime(run.updated_at || run.created_at)}) · ` +
+        `<a href="${run.html_url}" target="_blank" rel="noopener noreferrer">View Run #${run.run_number || run.id} &#8599;</a>`;
+      return run;
+    } catch (err) {
+      statusBox.textContent = 'Unable to reach GitHub API from this network. Use "Run Workflow on GitHub" or "Reload Latest Build".';
+      return null;
+    }
+  }
+
+  function stopPolling() {
+    if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+  }
+
+  async function triggerLiveRefresh() {
+    const tok = getToken();
+    if (!tok || isDispatching) return;
+    stopPolling();
+    setBusyUI(true, 'Dispatching…');
+    statusBox.textContent = 'Dispatching GitHub Actions daily refresh workflow (Yahoo Finance, CFTC, CBOE, FINRA)…';
+
+    const dispatchedAt = Date.now() - 8000;
+    try {
+      const resp = await fetch(dispatchApiUrl, {
+        method: 'POST',
+        headers: apiHeaders(true),
+        body: JSON.stringify({ ref: 'main' }),
+      });
+      if (resp.status === 401 || resp.status === 403) {
+        setBusyUI(false);
+        statusBox.innerHTML = `<strong style="color:var(--red)">Token rejected (HTTP ${resp.status}).</strong> Ensure your Fine-Grained PAT has <code>Actions: Read and write</code> on <code>${repo}</code>.`;
+        tokenDetails.open = true;
+        return;
+      }
+      if (!resp.ok) {
+        setBusyUI(false);
+        statusBox.innerHTML = `<strong style="color:var(--red)">Dispatch failed (HTTP ${resp.status}).</strong> Try running directly on <a href="${actionsPageUrl}" target="_blank" rel="noopener noreferrer">GitHub Actions</a>.`;
+        return;
+      }
+
+      setBusyUI(true, 'Refreshing…');
+      statusBox.innerHTML = `<strong style="color:var(--amber)">Workflow dispatched!</strong> Waiting for GitHub Actions runner (~60 seconds total for data refresh + Pages deploy)…`;
+
+      let ticks = 0;
+      pollTimer = setInterval(async () => {
+        ticks += 1;
+        if (ticks > 48) {
+          stopPolling();
+          setBusyUI(false);
+          statusBox.innerHTML = `Refresh is still running in the background. <a href="${actionsPageUrl}" target="_blank" rel="noopener noreferrer">Check progress on GitHub</a> and click <strong>Reload Latest Build</strong> when done.`;
+          return;
+        }
+        try {
+          const r = await fetch(runsApiUrl, { headers: apiHeaders(false), cache: 'no-store' });
+          if (!r.ok) return;
+          const j = await r.json();
+          const runs = j.workflow_runs || [];
+          const run = runs.find(x => new Date(x.created_at).getTime() >= dispatchedAt);
+          if (!run) {
+            setBusyUI(true, 'Queued…');
+            statusBox.innerHTML = `<strong style="color:var(--amber)">Workflow queued…</strong> (${ticks * 5}s elapsed) Waiting for GitHub Actions runner to start…`;
+            return;
+          }
+          if (run.status === 'completed') {
+            stopPolling();
+            if (run.conclusion === 'success') {
+              setBusyUI(true, 'Reloading…');
+              statusBox.innerHTML = `<strong style="color:var(--green)">Dashboard refreshed &amp; deployed!</strong> Reloading page with latest data in 4 seconds… (<a href="${run.html_url}" target="_blank" rel="noopener noreferrer">Run #${run.run_number || run.id}</a>)`;
+              setTimeout(() => {
+                window.location.href = `${window.location.pathname}?v=${Date.now()}`;
+              }, 4000);
+            } else {
+              setBusyUI(false);
+              statusBox.innerHTML = `<strong style="color:var(--red)">Workflow finished with status: ${run.conclusion}.</strong> <a href="${run.html_url}" target="_blank" rel="noopener noreferrer">Inspect run logs &#8599;</a>`;
+            }
+          } else {
+            const phase = run.status === 'queued' ? 'Queued…' : 'Refreshing…';
+            setBusyUI(true, phase);
+            statusBox.innerHTML = `<strong style="color:var(--amber)">Live refresh ${run.status.replace('_', ' ')}</strong> (${ticks * 5}s elapsed) · Fetching public feeds &amp; deploying Pages · <a href="${run.html_url}" target="_blank" rel="noopener noreferrer">Run #${run.run_number || run.id} &#8599;</a>`;
+          }
+        } catch (e) {}
+      }, 5000);
+    } catch (err) {
+      setBusyUI(false);
+      statusBox.textContent = 'Network error while dispatching workflow. Please check your connection or run on GitHub Actions.';
+    }
+  }
+
+  function openModal() {
+    syncTokenUI();
+    modal.classList.add('open');
+    if (!isDispatching) fetchLatestRun();
+  }
+  function closeModal() {
+    modal.classList.remove('open');
+  }
+
+  updateBtn.addEventListener('click', openModal);
+  document.getElementById('updateModalClose').addEventListener('click', closeModal);
+  modal.addEventListener('click', e => { if (e.target === modal) closeModal(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && modal.classList.contains('open')) closeModal(); });
+
+  triggerBtn.addEventListener('click', triggerLiveRefresh);
+  hardReloadBtn.addEventListener('click', () => {
+    window.location.href = `${window.location.pathname}?v=${Date.now()}`;
+  });
+
+  saveTokenBtn.addEventListener('click', async () => {
+    const val = (tokenInput.value || '').trim();
+    if (!val) {
+      statusBox.textContent = 'Paste a GitHub Fine-Grained PAT first before saving.';
+      return;
+    }
+    setToken(val);
+    tokenInput.value = '';
+    syncTokenUI();
+    await fetchLatestRun();
+  });
+
+  clearTokenBtn.addEventListener('click', () => {
+    setToken('');
+    tokenInput.value = '';
+    syncTokenUI();
+    statusBox.textContent = 'Saved GitHub token cleared from this browser.';
+  });
+
+  syncTokenUI();
+})();
 
 window.addEventListener('resize', () => Object.values(state.charts).forEach(c => c && c.resize()));
 syncThemeToggle();
