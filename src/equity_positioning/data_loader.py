@@ -135,6 +135,57 @@ def fetch_yahoo_ticker(
         },
         index=idx,
     )
+    df = df[~df.index.duplicated(keep="last")].sort_index()
+
+    # Recover latest session close when Yahoo temporarily returns NaN Close/Adj Close
+    # on US ETFs during overnight settlement (~20:00-23:00 ET / 09:00-12:00 HKT).
+    meta = getattr(ticker, "history_metadata", None) or {}
+    rmp = meta.get("regularMarketPrice")
+    rmt = meta.get("regularMarketTime")
+    rmt_date: Optional[pd.Timestamp] = None
+    if rmp is not None and rmt is not None:
+        try:
+            rmp_val = float(rmp)
+            if np.isfinite(rmp_val) and rmp_val > 0.0:
+                ts_rmt = pd.to_datetime(rmt, unit="s", utc=True) if isinstance(rmt, (int, float)) else pd.to_datetime(rmt)
+                if ts_rmt.tzinfo is None:
+                    ts_rmt = ts_rmt.tz_localize("UTC")
+                rmt_date = ts_rmt.tz_convert("America/New_York").tz_localize(None).normalize()
+                if rmt_date in df.index:
+                    if pd.isna(df.loc[rmt_date, "close"]):
+                        df.loc[rmt_date, "close"] = rmp_val
+                    if pd.isna(df.loc[rmt_date, "adj_close"]):
+                        df.loc[rmt_date, "adj_close"] = rmp_val
+                elif not df.empty and rmt_date > df.index.max():
+                    df.loc[rmt_date] = {
+                        "open": float(meta.get("chartPreviousClose") or rmp_val),
+                        "high": float(meta.get("regularMarketDayHigh") or rmp_val),
+                        "low": float(meta.get("regularMarketDayLow") or rmp_val),
+                        "close": rmp_val,
+                        "volume": float(meta.get("regularMarketVolume") or 0.0),
+                        "adj_close": rmp_val,
+                    }
+        except Exception:
+            pass
+
+    # Secondary fallback: if the final bar still has NaN close, pull latest regular-session 1h bar
+    if not df.empty and pd.isna(df["close"].iloc[-1]):
+        missing_dt = df.index[-1]
+        try:
+            h1h = ticker.history(period="5d", interval="1h", auto_adjust=False, actions=False)
+            if h1h is not None and not h1h.empty:
+                h1h_idx = pd.to_datetime(h1h.index)
+                if h1h_idx.tz is not None:
+                    h1h_idx = h1h_idx.tz_convert("America/New_York").tz_localize(None)
+                same_day = pd.to_numeric(h1h.loc[h1h_idx.normalize() == missing_dt, "Close"], errors="coerce").dropna()
+                if not same_day.empty:
+                    last_px = float(same_day.iloc[-1])
+                    df.loc[missing_dt, "close"] = last_px
+                    if pd.isna(df.loc[missing_dt, "adj_close"]):
+                        df.loc[missing_dt, "adj_close"] = last_px
+        except Exception:
+            pass
+
     df = df.dropna(subset=["close"]).copy()
     df["adj_close"] = df["adj_close"].fillna(df["close"])
     df["volume"] = df["volume"].fillna(0.0)
