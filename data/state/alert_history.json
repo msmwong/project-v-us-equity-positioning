@@ -1,5 +1,17 @@
 [
   {
+    "timestamp_hkt": "2026-12-16 17:39:37 HKT",
+    "as_of_date": "2026-12-15",
+    "email_type": "alert",
+    "mode": "smtp",
+    "status": "SENT",
+    "subject": "[US Equity Positioning ALERT] CONTRARIAN BUY SIGNAL TRIGGERED (-1.53\u03c3 \u2264 -1.50\u03c3) \u2014 2026-12-15",
+    "headline": "CONTRARIAN BUY SIGNAL TRIGGERED (-1.53\u03c3 \u2264 -1.50\u03c3)",
+    "trigger_count": 1,
+    "fingerprint": "94f58a040a37e6eb",
+    "preview_file": "alert_2026-12-15.html"
+  },
+  {
     "timestamp_hkt": "2026-12-15 23:50:27 HKT",
     "as_of_date": "2026-12-15",
     "email_type": "alert",
