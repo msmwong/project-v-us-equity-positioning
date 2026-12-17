@@ -1,5 +1,17 @@
 [
   {
+    "timestamp_hkt": "2026-12-17 08:48:03 HKT",
+    "as_of_date": "2026-12-16",
+    "email_type": "alert",
+    "mode": "smtp",
+    "status": "SENT",
+    "subject": "[US Equity Positioning ALERT] Contrarian Buy Watch Active (-1.49\u03c3 \u00b7 0.01\u03c3 from -1.50\u03c3 Trigger) \u2014 2026-12-16",
+    "headline": "Contrarian Buy Watch Active (-1.49\u03c3 \u00b7 0.01\u03c3 from -1.50\u03c3 Trigger)",
+    "trigger_count": 1,
+    "fingerprint": "5e7e131fc00f17d1",
+    "preview_file": "alert_2026-12-16.html"
+  },
+  {
     "timestamp_hkt": "2026-12-16 17:39:37 HKT",
     "as_of_date": "2026-12-15",
     "email_type": "alert",
