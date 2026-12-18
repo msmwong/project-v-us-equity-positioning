@@ -32,6 +32,7 @@ This framework tracks how systematic, speculative, institutional, and individual
 
 1. **Standalone HTML Dashboard** (`dist/us_equity_positioning_dashboard.html` & `dist/index.html`):
    - **Combined Positioning**: KPI strip, lookback switcher (`1M`–`ALL`), Z-score window switcher (`All`, `PIT`, `5Y`, `2Y`), SPX overlay, and 6-cohort contribution breakdown.
+   - **−1.5σ Washout Study** (Combined view): table of every episode where the combined score first closes at or below `−1.5σ` (re-armed only after a recovery above `−0.75σ`), with SPX and NDX `+20/+40/+60/+80d` returns and max drawdown, plus Vanda-style event charts (`T−20` to `T+80`, 20–80th percentile band, median, latest episode and strongest past episode). Follows the active Z-score window.
    - **Disaggregated Cohorts**: Multi-line cohort overlay + investor metadata cards.
    - **Systematic & CFTC Flows**: 5-day CTA + 10% Vol-Control flow projections (`USD Bn`) across 7 SPX return scenarios (`−5%` to `+5%`), historical systematic allocations, and 52-week CFTC Leveraged Funds spec flow decomposition (`New Long`, `Closed Short`, `Closed Long`, `New Short`).
    - **US Sector & Style Crowding Grid**: Horizontal 0–100 percentile dot-plot + filterable cards with 63-day sparklines across 18 US equity factors & sectors (`QUAL`, `MTUM`, `VLUE`, `USMV`, `XLK`, `SMH`, `XLF`, etc.).

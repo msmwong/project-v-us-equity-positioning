@@ -28,6 +28,7 @@ def _make_synthetic_dataset(n_days: int = 1600, seed: int = 42) -> MarketDataset
     spy = _gbm(140.0, 0.08, 0.17)
     adj_cols = {
         "^GSPC": spy * 10.0,
+        "^NDX": _gbm(1800.0, 0.12, 0.22),
         "SPY": spy,
         "QQQ": _gbm(45.0, 0.11, 0.21),
         "IWM": _gbm(75.0, 0.07, 0.22),
@@ -212,6 +213,18 @@ def test_systematic_scenario_forecasts_and_payload(tmp_path):
     payload = build_and_save_payload(ds, pos, bt, payload_path=payload_path, csv_path=csv_path)
     assert payload_path.exists()
     assert csv_path.exists()
+
+    # NDX series feeds the −1.5σ washout study and must stay aligned with the dashboard calendar
+    ts = payload["timeseries"]
+    assert len(ts["ndx"]) == len(ts["dates"]) == len(ts["spx"])
+    assert sum(v is not None for v in ts["ndx"]) > 0.95 * len(ts["dates"])
+
+    # Dashboard bundles the washout episode table + SPX/NDX event charts
+    from equity_positioning.dashboard_builder import build_dashboard
+    html_path = build_dashboard(payload_path=payload_path, output_path=tmp_path / "dash.html", alert_history_path=None)
+    html = html_path.read_text(encoding="utf-8")
+    for marker in ("tblWashoutEpisodes", "chartWashoutSPX", "chartWashoutNDX", "function renderWashoutStudy"):
+        assert marker in html
 
     weekly = render_weekly_email(payload)
     assert "[US Equity Positioning] Weekly Briefing" in weekly.subject

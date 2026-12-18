@@ -416,6 +416,7 @@ def build_and_save_payload(
         "timeseries": {
             "dates": dates_str,
             "spx": _series_to_list(daily["spx_close"], 2),
+            "ndx": _series_to_list(daily["ndx_close"], 2) if "ndx_close" in daily.columns else [],
             "vix": _series_to_list(daily["vix"], 2),
             "combined": {
                 "z_all": _series_to_list(comb["z_all"], 3),

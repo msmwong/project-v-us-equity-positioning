@@ -52,6 +52,7 @@ RISK_PARITY_US_EQUITY_AUM_BN = 200.0
 # Core Yahoo Finance Tickers
 CORE_YAHOO_TICKERS: List[str] = [
     "^GSPC",  # S&P 500 Index (display & forward return benchmark)
+    "^NDX",   # Nasdaq-100 Index (forward return study after positioning washouts)
     "SPY",    # SPDR S&P 500 ETF (execution & calendar anchor)
     "QQQ",    # Invesco QQQ Nasdaq-100 ETF
     "IWM",    # iShares Russell 2000 Small-Cap ETF

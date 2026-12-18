@@ -598,6 +598,7 @@ def compute_us_equity_positioning(ds: MarketDataset) -> PositioningResult:
     # Flat daily summary DataFrame for CSV export and backtesting
     daily = pd.DataFrame(index=combined_trim.index)
     daily["spx_close"] = ds.close["^GSPC"].reindex(daily.index) if "^GSPC" in ds.close.columns else ds.close["SPY"].reindex(daily.index)
+    daily["ndx_close"] = ds.close["^NDX"].reindex(daily.index) if "^NDX" in ds.close.columns else np.nan
     daily["spy_adj_close"] = ds.adj_close["SPY"].reindex(daily.index)
     daily["vix"] = ds.cboe["VIX"].reindex(daily.index)
     daily["combined_z_pit"] = combined_trim["z_pit"]

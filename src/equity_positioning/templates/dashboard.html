@@ -275,6 +275,18 @@
   .signal-banner-main { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
   .signal-banner-meta { font-family: var(--mono); font-size: 11.5px; color: var(--muted); }
 
+  /* Washout (−1.5σ) forward-return study, Vanda-style event chart */
+  .wash-kicker { font-size: 10.5px; font-weight: 700; letter-spacing: 1.6px; text-transform: uppercase; color: var(--violet-soft); margin-bottom: 2px; }
+  .wash-legend { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; font-size: 11.5px; color: var(--text-secondary); margin: 2px 0 6px; }
+  .wash-legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .wash-sw-band { width: 16px; height: 10px; border-radius: 2px; display: inline-block; }
+  .wash-sw-line { width: 18px; height: 0; border-top-width: 3px; border-top-style: solid; display: inline-block; }
+  .wash-sw-dash { width: 18px; height: 0; border-top-width: 2px; border-top-style: dashed; display: inline-block; }
+  .wash-note { font-size: 11px; color: var(--muted); margin-top: 4px; line-height: 1.55; }
+  table.data-table th.grp { text-align: center; border-bottom: 1px solid var(--border); color: var(--violet-soft); letter-spacing: 1px; }
+  table.data-table tr.wash-summary td { background: var(--bg-elev); font-weight: 700; border-top: 1px solid var(--border-bright); }
+  table.data-table tr.wash-latest td { background: var(--row-hover); }
+
   @keyframes eqSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
   .spinning { animation: eqSpin 1s linear infinite; }
   .modal-backdrop {
@@ -460,6 +472,38 @@
         </div>
         <div style="overflow-x:auto;max-height:360px;overflow-y:auto;">
           <table class="data-table" id="tblSignalHistory"></table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <div class="wash-kicker">Equity Positioning</div>
+            <div class="card-title">Historical Episodes: Combined Positioning First Falling Below −1.5σ</div>
+            <div class="card-sub" id="washoutTableSub">SPX &amp; NDX price change from the trigger close (trading days)</div>
+          </div>
+        </div>
+        <div style="overflow-x:auto;">
+          <table class="data-table" id="tblWashoutEpisodes"></table>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="wash-kicker">Equity Positioning</div>
+          <div class="card-title" id="washoutTitleSPX">SPX after the −1.5σ signal</div>
+          <div class="card-sub">SPX % change around US equity positioning first falling below −1.5σ</div>
+          <div class="wash-legend" id="washoutLegendSPX"></div>
+          <div class="chart-box-sm" id="chartWashoutSPX"></div>
+          <div class="wash-note" id="washoutNoteSPX"></div>
+        </div>
+        <div class="card">
+          <div class="wash-kicker">Equity Positioning</div>
+          <div class="card-title" id="washoutTitleNDX">NDX after the −1.5σ signal</div>
+          <div class="card-sub">NDX % change around US equity positioning first falling below −1.5σ</div>
+          <div class="wash-legend" id="washoutLegendNDX"></div>
+          <div class="chart-box-sm" id="chartWashoutNDX"></div>
+          <div class="wash-note" id="washoutNoteNDX"></div>
         </div>
       </div>
     </section>
@@ -730,6 +774,10 @@ function getThemePalette() {
     pos: light ? '#059669' : '#10B981',
     neg: light ? '#E11D48' : '#F43F5E',
     amber: light ? '#D97706' : '#F59E0B',
+    washBand: light ? 'rgba(167,139,250,0.30)' : 'rgba(167,139,250,0.22)',
+    washMedian: light ? '#5B21B6' : '#A78BFA',
+    washLatest: light ? '#111827' : '#E5E7EB',
+    washTLine: light ? 'rgba(139,92,246,0.55)' : 'rgba(167,139,250,0.55)',
   };
 }
 
@@ -1191,6 +1239,285 @@ function renderCombinedView() {
   `;
 
   renderSignalHistoryTable(signalEvents);
+  renderWashoutStudy();
+}
+
+// ---------- −1.5σ washout forward-return study (SPX & NDX) ----------
+const WASH = { trigger: -1.50, rearm: -0.75, pre: 20, post: 80, bandLo: 20, bandHi: 80 };
+
+function computeWashoutEpisodes(zMode) {
+  // An episode starts on the first close at or below −1.5σ. A new episode needs the score
+  // to have recovered above −0.75σ first (same re-arm level as the trigger history table).
+  const z = (DATA.timeseries.combined && DATA.timeseries.combined[zMode]) || [];
+  const out = [];
+  let armed = true;
+  for (let i = 0; i < z.length; i++) {
+    const v = z[i];
+    if (v == null || isNaN(v)) continue;
+    if (v > WASH.rearm) armed = true;
+    if (v <= WASH.trigger && armed) { out.push(i); armed = false; }
+  }
+  return out;
+}
+
+function washPercentile(sorted, p) {
+  if (!sorted.length) return null;
+  if (sorted.length === 1) return sorted[0];
+  const h = (sorted.length - 1) * p / 100;
+  const lo = Math.floor(h), hi = Math.ceil(h);
+  return sorted[lo] + (sorted[hi] - sorted[lo]) * (h - lo);
+}
+
+function washFwd(px, i, k) {
+  const n = px.length;
+  if (i + k >= n || i + k < 0) return null;
+  const a = px[i], b = px[i + k];
+  return (a && b) ? (b / a - 1) * 100 : null;
+}
+
+function washMaxDD(px, i) {
+  // Worst close vs. the trigger close over T+1..T+80 (0 if price never traded below entry)
+  if (!px[i]) return null;
+  const end = Math.min(px.length - 1, i + WASH.post);
+  if (end <= i) return null;
+  let m = 0;
+  for (let k = i + 1; k <= end; k++) if (px[k]) m = Math.min(m, (px[k] / px[i] - 1) * 100);
+  return m;
+}
+
+function washLabel(dateStr) {
+  const mon = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][parseInt(dateStr.slice(5, 7), 10) - 1];
+  return `${mon} '${dateStr.slice(2, 4)}`;
+}
+
+function washLabelDay(dateStr) {
+  return `${parseInt(dateStr.slice(8, 10), 10)} ${washLabel(dateStr)}`;
+}
+
+function buildWashoutStudy(zMode) {
+  const ts = DATA.timeseries;
+  const z = ts.combined[zMode] || [];
+  const n = ts.dates.length;
+  const idxs = computeWashoutEpisodes(zMode);
+  const series = { SPX: ts.spx || [], NDX: ts.ndx || [] };
+
+  const episodes = idxs.map(i => {
+    const end = Math.min(n - 1, i + WASH.post);
+    let trough = z[i];
+    for (let k = i; k <= end; k++) if (z[k] != null && z[k] < trough) trough = z[k];
+    const ep = { idx: i, date: ts.dates[i], z: z[i], troughZ: trough, complete: i + WASH.post < n, daysSince: n - 1 - i };
+    Object.entries(series).forEach(([key, px]) => {
+      const has = px.length === n && px[i] != null;
+      ep[key] = has ? {
+        entry: px[i],
+        r20: washFwd(px, i, 20), r40: washFwd(px, i, 40), r60: washFwd(px, i, 60), r80: washFwd(px, i, 80),
+        dd: washMaxDD(px, i), rNow: washFwd(px, i, n - 1 - i),
+        path: Array.from({ length: WASH.pre + WASH.post + 1 }, (_, j) => washFwd(px, i, j - WASH.pre)),
+      } : null;
+    });
+    return ep;
+  });
+
+  // The latest episode counts as "live" if its T+80 window hasn't closed
+  const latest = episodes.length && !episodes[episodes.length - 1].complete ? episodes[episodes.length - 1] : null;
+  const past = episodes.filter(e => e !== latest);
+  return { episodes, past, latest };
+}
+
+function washStats(past, key, field) {
+  const vals = past.map(e => e[key] && e[key][field]).filter(v => v != null && !isNaN(v)).sort((a, b) => a - b);
+  if (!vals.length) return { med: null, hit: null, n: 0 };
+  return { med: washPercentile(vals, 50), hit: vals.filter(v => v > 0).length / vals.length * 100, n: vals.length };
+}
+
+function renderWashoutTable(study) {
+  const tbl = document.getElementById('tblWashoutEpisodes');
+  if (!tbl) return;
+  const zLbl = { z_all: 'Restated (All)', z_pit: 'Point-in-Time', z_5y: '5Y Rolling', z_2y: '2Y Rolling' }[state.zmode];
+  const sub = document.getElementById('washoutTableSub');
+  if (sub) sub.textContent = `${study.past.length} completed episodes${study.latest ? ' + 1 live' : ''} on the ${zLbl} Z-score · Re-arms only after the score recovers above −0.75σ · Price change from trigger close, trading days`;
+
+  const hasNdx = study.episodes.some(e => e.NDX);
+  const pct = (v, bold) => v == null
+    ? '<td class="num" style="color:var(--muted)">--</td>'
+    : `<td class="num ${v >= 0 ? 'pos' : 'neg'}"${bold ? ' style="font-weight:700"' : ''}>${fmtSigned(v, 1, '%')}</td>`;
+  const ddCell = v => v == null
+    ? '<td class="num" style="color:var(--muted)">--</td>'
+    : `<td class="num ${v < -0.05 ? 'neg' : ''}">${v < -0.05 ? fmtNum(v, 1, '%') : '0.0%'}</td>`;
+  const pend = '<td class="num" style="color:var(--muted)">pending</td>';
+  const idxCells = (ep, key) => {
+    const r = ep[key];
+    if (!r) return '<td class="num" style="color:var(--muted)">--</td>'.repeat(5);
+    return [r.r20, r.r40, r.r60, r.r80].map((v, j) => v == null ? pend : pct(v, j === 3)).join('') + ddCell(r.dd);
+  };
+
+  const rows = study.episodes.map((ep, k) => {
+    const live = ep === study.latest;
+    return `
+      <tr class="${live ? 'wash-latest' : ''}">
+        <td class="num">${k + 1}</td>
+        <td style="font-family:var(--mono);font-weight:600">${ep.date}${live ? ` <span class="badge crowded-short" style="margin-left:4px">LIVE · ${ep.daysSince}d</span>` : ''}</td>
+        <td class="num" style="color:${zColor(ep.z)};font-weight:700">${fmtSigned(ep.z, 2, 'σ')}</td>
+        <td class="num" style="color:${zColor(ep.troughZ)}">${fmtSigned(ep.troughZ, 2, 'σ')}</td>
+        ${idxCells(ep, 'SPX')}
+        ${idxCells(ep, 'NDX')}
+      </tr>`;
+  }).join('');
+
+  const statRow = (label, kind) => {
+    const cells = key => ['r20', 'r40', 'r60', 'r80', 'dd'].map(f => {
+      const st = washStats(study.past, key, f);
+      if (kind === 'med') return f === 'dd' ? ddCell(st.med) : pct(st.med, f === 'r80');
+      if (f === 'dd') return '<td class="num"></td>';
+      return st.hit == null ? '<td class="num" style="color:var(--muted)">--</td>' : `<td class="num">${fmtNum(st.hit, 0, '%')}</td>`;
+    }).join('');
+    return `<tr class="wash-summary"><td></td><td>${label}</td><td></td><td></td>${cells('SPX')}${cells('NDX')}</tr>`;
+  };
+
+  tbl.innerHTML = `
+    <thead>
+      <tr>
+        <th colspan="4"></th>
+        <th class="grp" colspan="5">S&amp;P 500 (SPX)</th>
+        <th class="grp" colspan="5">Nasdaq-100 (NDX)${hasNdx ? '' : ' · next refresh'}</th>
+      </tr>
+      <tr>
+        <th class="num">#</th><th>Trigger Date</th><th class="num"><span style="text-transform:none">σ</span> at Trigger</th><th class="num">Trough <span style="text-transform:none">σ</span> (T+80)</th>
+        <th class="num">+20d</th><th class="num">+40d</th><th class="num">+60d</th><th class="num">+80d</th><th class="num">Max DD</th>
+        <th class="num">+20d</th><th class="num">+40d</th><th class="num">+60d</th><th class="num">+80d</th><th class="num">Max DD</th>
+      </tr>
+    </thead>
+    <tbody>
+      ${rows}
+      ${statRow(`Median (${study.past.length} completed)`, 'med')}
+      ${statRow('Hit rate (> 0%)', 'hit')}
+    </tbody>`;
+}
+
+function renderWashoutChart(study, key) {
+  const T = getThemePalette();
+  const chart = getChart(`chartWashout${key}`);
+  if (!chart) return;
+  const legendEl = document.getElementById(`washoutLegend${key}`);
+  const noteEl = document.getElementById(`washoutNote${key}`);
+  const titleEl = document.getElementById(`washoutTitle${key}`);
+  const xs = Array.from({ length: WASH.pre + WASH.post + 1 }, (_, j) => {
+    const k = j - WASH.pre;
+    return k === 0 ? 'T' : (k > 0 ? `T+${k}` : `T${k}`);
+  });
+
+  const past = study.past.filter(e => e[key]);
+  if (!past.length) {
+    if (legendEl) legendEl.innerHTML = '';
+    if (noteEl) noteEl.textContent = `${key} history is added to the data feed on the next pipeline refresh (eq-pos run --refresh).`;
+    chart.setOption({
+      backgroundColor: 'transparent',
+      title: { text: `${key} history not in this build yet`, left: 'center', top: 'middle', textStyle: { color: T.axisLabel, fontSize: 13, fontWeight: 500 } },
+      xAxis: { show: false }, yAxis: { show: false }, series: [],
+    }, true);
+    return;
+  }
+
+  // Percentile band & median across completed episodes, point by point
+  const lo = [], diff = [], med = [];
+  xs.forEach((_, j) => {
+    const vals = past.map(e => e[key].path[j]).filter(v => v != null).sort((a, b) => a - b);
+    const pLo = washPercentile(vals, WASH.bandLo), pHi = washPercentile(vals, WASH.bandHi);
+    lo.push(pLo); diff.push(pLo != null && pHi != null ? pHi - pLo : null); med.push(washPercentile(vals, 50));
+  });
+  const medEnd = med[med.length - 1];
+
+  const latest = study.latest && study.latest[key] ? study.latest : null;
+
+  if (titleEl) {
+    const verb = medEnd == null ? 'after' : (medEnd >= 2 ? 'rallies after' : (medEnd <= -2 ? 'slides after' : 'chops after'));
+    titleEl.textContent = `${key} ${verb} the −1.5σ signal`;
+  }
+  if (legendEl) {
+    legendEl.innerHTML = `
+      <span><i class="wash-sw-band" style="background:${T.washBand}"></i>${WASH.bandLo}–${WASH.bandHi}th pctile</span>
+      <span><i class="wash-sw-line" style="border-top-color:${T.washMedian}"></i>Median</span>
+      ${latest ? `<span><i class="wash-sw-dash" style="border-top-color:${T.washLatest}"></i>Latest</span>` : ''}
+`;
+  }
+  if (noteEl) {
+    const zLbl = { z_all: 'Restated', z_pit: 'PIT', z_5y: '5Y rolling', z_2y: '2Y rolling' }[state.zmode];
+    const startYr = DATA.meta.history_start ? DATA.meta.history_start.slice(0, 4) : '2010';
+    noteEl.innerHTML = `${WASH.bandLo}–${WASH.bandHi}th percentile band and median from ${past.length} past triggers since ${startYr} (${zLbl} Z-score). ` +
+      (latest ? `Latest: triggered ${washLabelDay(latest.date)} at ${fmtSigned(latest.z, 2, 'σ')}, ${fmtSigned(latest[key].rNow, 1, '%')} so far after ${latest.daysSince}d. ` : 'No live episode. ') +
+      `Source: Yahoo Finance, CFTC, CBOE, FINRA; Project V positioning model.`;
+  }
+
+  const endLabel = (txt, color) => ({
+    show: true, position: 'right', distance: 6, color, fontFamily: 'Inter', fontWeight: 700, fontSize: 11.5, formatter: txt,
+  });
+  const lastPt = (arr, txt, color) => arr.map((v, j) => (j === arr.length - 1 ? { value: v, label: endLabel(txt, color) } : v));
+  let latestPath = null;
+  if (latest) {
+    latestPath = latest[key].path.slice();
+    let last = -1; latestPath.forEach((v, j) => { if (v != null) last = j; });
+    latestPath = latestPath.map((v, j) => (j === last ? { value: v, label: { ...endLabel('Latest', T.washLatest), position: 'bottom', distance: 8, backgroundColor: T.tooltipBg, padding: [1, 3], borderRadius: 3 } } : v));
+  }
+
+  const series = [
+    { name: 'band_lo', type: 'line', data: lo, stack: 'band', stackStrategy: 'all', symbol: 'none', lineStyle: { opacity: 0 }, silent: true, z: 1 },
+    {
+      name: `${WASH.bandLo}–${WASH.bandHi}th pctile`, type: 'line', data: diff, stack: 'band', stackStrategy: 'all', symbol: 'none',
+      lineStyle: { opacity: 0 }, areaStyle: { color: T.washBand, opacity: 1 }, silent: true, z: 1,
+    },
+    {
+      name: 'Median', type: 'line', data: lastPt(med, `Median (${fmtSigned(medEnd, 1, '%')})`, T.washMedian), symbol: 'circle', symbolSize: 0, showSymbol: true,
+      lineStyle: { width: 3, color: T.washMedian }, z: 4,
+      markLine: {
+        silent: true, symbol: 'none', label: { show: false },
+        data: [{ xAxis: 'T', lineStyle: { color: T.washTLine, type: 'solid', width: 1.5 } }, { yAxis: 0, lineStyle: { color: T.zeroLine, type: 'solid', width: 1 } }],
+      },
+    },
+  ];
+  if (latestPath) {
+    series.push({ name: 'Latest', type: 'line', data: latestPath, symbol: 'circle', symbolSize: 0, showSymbol: true, connectNulls: false, lineStyle: { width: 2, type: [5, 4], color: T.washLatest }, z: 5 });
+  }
+
+  chart.setOption({
+    backgroundColor: 'transparent',
+    animation: false,
+    tooltip: {
+      trigger: 'axis',
+      backgroundColor: T.tooltipBg, borderColor: T.tooltipBorder,
+      textStyle: { color: T.tooltipText, fontSize: 12, fontFamily: 'JetBrains Mono' },
+      formatter: params => {
+        const j = params[0].dataIndex;
+        const loV = lo[j], hiV = (lo[j] != null && diff[j] != null) ? lo[j] + diff[j] : null;
+        let h = `<div style="font-weight:700;margin-bottom:4px;color:${T.washMedian}">${xs[j]}</div>`;
+        h += `<div>Median: <strong>${fmtSigned(med[j], 1, '%')}</strong></div>`;
+        h += `<div style="color:${T.tooltipSub}">${WASH.bandLo}–${WASH.bandHi}th: ${fmtSigned(loV, 1, '%')} to ${fmtSigned(hiV, 1, '%')}</div>`;
+        if (latest) {
+          const lv = latest[key].path[j];
+          h += `<div>Latest: ${lv == null ? '--' : fmtSigned(lv, 1, '%')}</div>`;
+        }
+        return h;
+      },
+    },
+    grid: { left: 48, right: 118, top: 14, bottom: 28 },
+    xAxis: {
+      type: 'category', data: xs, boundaryGap: false,
+      axisLine: { lineStyle: { color: T.axisLine } }, axisTick: { show: false },
+      axisLabel: { color: T.axisLabel, fontSize: 11, interval: j => (j - WASH.pre) % 20 === 0, fontFamily: 'JetBrains Mono' },
+    },
+    yAxis: {
+      type: 'value', scale: true,
+      axisLabel: { color: T.axisLabel, fontSize: 11, fontFamily: 'JetBrains Mono', formatter: v => `${v > 0 ? '+' : ''}${v}%` },
+      splitLine: { lineStyle: { color: T.splitLineSoft } },
+    },
+    series,
+  }, true);
+}
+
+function renderWashoutStudy() {
+  const study = buildWashoutStudy(state.zmode);
+  renderWashoutTable(study);
+  renderWashoutChart(study, 'SPX');
+  renderWashoutChart(study, 'NDX');
 }
 
 function renderCohortsView() {
