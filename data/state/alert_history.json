@@ -1,5 +1,17 @@
 [
   {
+    "timestamp_hkt": "2026-12-19 08:56:36 HKT",
+    "as_of_date": "2026-12-18",
+    "email_type": "alert",
+    "mode": "smtp",
+    "status": "SKIPPED_NO_TRIGGER",
+    "subject": "[US Equity Positioning ALERT] Routine Positioning Check: -1.31\u03c3 (Buy Watch (Near \u22121.5\u03c3)) \u2014 2026-12-18",
+    "headline": "Routine Positioning Check: -1.31\u03c3 (Buy Watch (Near \u22121.5\u03c3))",
+    "trigger_count": 0,
+    "fingerprint": "798c5d96c4d05623",
+    "preview_file": "alert_2026-12-18.html"
+  },
+  {
     "timestamp_hkt": "2026-12-18 09:03:52 HKT",
     "as_of_date": "2026-12-17",
     "email_type": "alert",
