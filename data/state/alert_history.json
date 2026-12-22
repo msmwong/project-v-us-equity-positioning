@@ -1,5 +1,17 @@
 [
   {
+    "timestamp_hkt": "2026-12-22 10:56:25 HKT",
+    "as_of_date": "2026-12-21",
+    "email_type": "alert",
+    "mode": "smtp",
+    "status": "SKIPPED_NO_TRIGGER",
+    "subject": "[US Equity Positioning ALERT] Routine Positioning Check: -1.13\u03c3 (Neutral) \u2014 2026-12-21",
+    "headline": "Routine Positioning Check: -1.13\u03c3 (Neutral)",
+    "trigger_count": 0,
+    "fingerprint": "d413115bb56ce990",
+    "preview_file": "alert_2026-12-21.html"
+  },
+  {
     "timestamp_hkt": "2026-12-22 09:21:28 HKT",
     "as_of_date": "2026-12-21",
     "email_type": "alert",
