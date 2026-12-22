@@ -1,35 +1,35 @@
 {
-  "as_of_date": "2026-12-18",
-  "updated_at_hkt": "2026-12-19 08:56:36 HKT",
-  "combined_z_all": -1.31,
-  "combined_z_pit": -1.32,
-  "regime_all": "AMBER_SHORT",
-  "regime_pit": "AMBER_SHORT",
+  "as_of_date": "2026-12-21",
+  "updated_at_hkt": "2026-12-22 09:21:28 HKT",
+  "combined_z_all": -1.13,
+  "combined_z_pit": -1.15,
+  "regime_all": "NEUTRAL",
+  "regime_pit": "NEUTRAL",
   "tactical_weight_pct": 100,
   "tactical_tier": "Core Long (100%)",
   "cohorts": {
     "CTA_TREND": {
-      "z_all": -1.24,
+      "z_all": -1.19,
       "regime": "NEUTRAL"
     },
     "VOL_CONTROL": {
-      "z_all": -1.3,
+      "z_all": -1.29,
       "regime": "AMBER_SHORT"
     },
     "HF_SPEC": {
-      "z_all": -0.91,
+      "z_all": -0.82,
       "regime": "NEUTRAL"
     },
     "OPTIONS_VOL": {
-      "z_all": -1.52,
-      "regime": "CROWDED_SHORT"
+      "z_all": -0.91,
+      "regime": "NEUTRAL"
     },
     "REAL_MONEY": {
-      "z_all": -0.5,
+      "z_all": -0.46,
       "regime": "NEUTRAL"
     },
     "RETAIL_PROXY": {
-      "z_all": -0.24,
+      "z_all": -0.14,
       "regime": "NEUTRAL"
     }
   }
